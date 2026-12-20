@@ -159,7 +159,7 @@ const TEST=location.hash==='#selftest';
 /* ---------- audio ---------- */
 let AC=null;
 function ensureAudio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}}
-function snd(k){if(!AC||TEST)return;try{const S={hit:[200,60,.12,'square',.2],heavy:[140,40,.2,'square',.25],thud:[95,32,.22,'sine',.35],servo:[380,820,.08,'sawtooth',.035],block:[700,520,.06,'triangle',.15],whiff:[320,180,.05,'sine',.08],ko:[160,30,.8,'sawtooth',.25],sup:[180,1400,.5,'sawtooth',.18],sel:[700,950,.05,'square',.1],proj:[900,300,.18,'triangle',.15],brk:[500,900,.12,'square',.15]}[k];if(!S)return;
+function snd(k){if(!AC||TEST)return;try{const S={hit:[200,60,.12,'square',.2],heavy:[140,40,.2,'square',.25],thud:[95,32,.22,'sine',.35],servo:[380,820,.08,'sawtooth',.035],step:[150,70,.05,'sine',.05],stepH:[90,40,.08,'triangle',.07],block:[700,520,.06,'triangle',.15],whiff:[320,180,.05,'sine',.08],ko:[160,30,.8,'sawtooth',.25],sup:[180,1400,.5,'sawtooth',.18],sel:[700,950,.05,'square',.1],proj:[900,300,.18,'triangle',.15],brk:[500,900,.12,'square',.15]}[k];if(!S)return;
  const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=S[3];o.connect(g);g.connect(AC.destination);o.frequency.setValueAtTime(S[0],t);o.frequency.exponentialRampToValueAtTime(S[1],t+S[2]);g.gain.setValueAtTime(S[4],t);g.gain.exponentialRampToValueAtTime(.001,t+S[2]);o.start(t);o.stop(t+S[2]+.03)}catch(e){}}
 addEventListener('pointerdown',ensureAudio);
 /* ---------- storage ---------- */
@@ -703,6 +703,7 @@ function step(){
  const order=G.frame%2?[a,b]:[b,a];
  for(const f of order){const op=f===a?b:a;if(f.slowT>0){f.slowT--;if(G.frame%2)continue}
   if(G.phase==='fight'||['air','attack','super','throwing','splat','crumple'].includes(f.st))f.update(op);else{f.dhp=f.dhp>f.hp?f.dhp-.6:f.hp;if(f.st==='hit'||f.st==='block'){f.t--;if(f.t<=0)f.st='idle'}}}
+ for(const f of G.p){const k=Math.floor((f.walkT||0)/Math.PI);if(f._wp!=null&&k!==f._wp&&['walk','swalk','run'].includes(f.st))snd(f.key==='warden'?'stepH':'step');f._wp=k}
  projectiles();
  const dx=b.x-a.x,dz=b.z-a.z,dd=Math.hypot(dx,dz)||.001,min=.68*(a.ch.gs+b.ch.gs)/2;
  if(dd<min&&!['thrown','locked'].includes(a.st)&&!['thrown','locked'].includes(b.st)&&Math.abs(a.y-b.y)<.9){const push=(min-dd)/2;a.x-=dx/dd*push;a.z-=dz/dd*push;b.x+=dx/dd*push;b.z+=dz/dd*push}
