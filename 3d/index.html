@@ -1263,6 +1263,7 @@ function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
  m.lB.hp.rotation.set(-p.bth*DEG,0,-.05-(p.bab||0)*DEG);m.lB.kn.rotation.x=-(p.bsh-p.bth)*DEG;
  if(f.moW&&f.moW.some(w=>w>.01)){const J=[m.hips,m.torso,m.neck,m.lead.sh,m.lead.el,m.back.sh,m.back.el,m.lL.hp,m.lL.kn,m.lB.hp,m.lB.kn];for(let j=0;j<11;j++)if(f.moW[j]>.01)J[j].quaternion.slerp(moSample(f.moT,j),f.moW[j])}
  locoLayer(f,m);if(!(f.loW>.5))gait(f,m);
+ jointLimits(m);
  const lying=['air','down','ko','thrown','locked'].includes(f.st);
  levelFeet(f,m,0);m.hips.position.y=.95;m.tilt.rotation.set(0,0,0);m.tilt.position.y=0;m.body.position.y=0;
  if(f.st==='thrown'&&f.tAng!==undefined){m.tilt.position.y=.95;m.body.position.y=-.95;m.tilt.rotation.x=f.tAng;floorClamp(f,m)}
@@ -1342,6 +1343,11 @@ function locoLayer(f,m){const st=f.st,on=['walk','swalk','ss','run'].includes(st
  for(const j of [0,7,8,9,10])J[j].quaternion.slerp(moSample(t,j),f.loW*(j===0?.6:.75));
  // arms: small counter-swing on top of the guard
  const sw=Math.sin(f.loP*Math.PI*2)*.12*f.loW*(f.loK==='run'?2.2:1);m.lead.sh.rotateX(sw);m.back.sh.rotateX(-sw)}
+/* ---------- anatomy: hinge joints never bend backwards (no hyperextended knees or elbows, whatever the clip blend produced) */
+const _jl=new THREE.Vector3(),_jd=new THREE.Vector3(0,-1,0);
+function hinge(j,sign){_jl.copy(_jd).applyQuaternion(j.quaternion);// sign +1: limb must point forward (+z) when bent, -1: backward
+ if(_jl.z*sign<-.02){_jl.z=sign*.03;_jl.normalize();j.quaternion.setFromUnitVectors(_jd,_jl);j.userData.hx=(j.userData.hx||0)+1}}
+function jointLimits(m){hinge(m.lL.kn,-1);hinge(m.lB.kn,-1);hinge(m.lead.el,1);hinge(m.back.el,1)}
 /* ---------- inertial blending: every change of state or move starts from the pose that was actually on screen ----------
  On a transition we store, per joint, the offset between last frame's displayed rotation and the new animation's first frame,
  then decay that offset to zero while the new animation plays live underneath. No pops, and no frozen crossfade either. */
