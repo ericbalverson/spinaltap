@@ -381,7 +381,7 @@ class F{
   if(this.st==='down')return[0,.28];
   return[0,(this.crouching()?1.04:1.72)*s]}
  crouching(){return this.st==='crouch'||this.st==='cd'||(this.st==='block'&&this.guard==='low')||(this.st==='hit'&&this.wasCrouch)||(this.st==='attack'&&this.mv&&this.mv.crouch)}
- start(id){const m=(this.mvx&&this.mvx[id])||MV[id];this.mv=m;this.mid=id;this.st='attack';this.t=0;this.hitThis=false;this.cancel=null;this.serial++;this.atkYaw=this.yaw;this.spinA=0;if(!m.hop)this.y=0}
+ start(id){const m=(this.mvx&&this.mvx[id])||MV[id];this.mv=m;this.mid=id;this.st='attack';this.t=0;this.recCut=0;this.hitThis=false;this.cancel=null;this.serial++;this.atkYaw=this.yaw;this.spinA=0;if(!m.hop)this.y=0}
  has(seq,within){let i=this.buf.length-1,k=seq.length-1,n=0;while(i>=0&&n<within){if(this.buf[i].d===seq[k]){k--;if(k<0)return true}i--;n++}return false}
  tapTwice(dir){let i=this.buf.length-1,n=0,stage=0;if(this.buf[i]&&this.buf[i].d!==dir)return false;
   while(i>=0&&n<14){const d=this.buf[i].d;if(stage===0&&d!==dir)stage=1;else if(stage===1&&d===dir)return true;i--;n++}return false}
@@ -495,7 +495,7 @@ class F{
   this.fwOn=this.mid==='fw'&&this.t>m.s&&this.t<=m.s+m.a;
   if(m.next&&this.t>m.s-4){for(const k in m.next)if(c.pr[k])this.cancel=m.next[k]}
   if(this.cancel&&this.t>=m.s+m.a+3){this.start(this.cancel);return}
-  if(this.t>=m.s+m.a+m.r){this.y=0;this.spinA=0;const d=this.inDir();this.mv=null;this.fwOn=false;
+  if(this.t>=m.s+m.a+m.r-(this.recCut||0)){this.recCut=0;this.y=0;this.spinA=0;const d=this.inDir();this.mv=null;this.fwOn=false;
    if(m.toSt==='gl'&&d===6){this.enterGL();return}
    this.st=m.crouch&&c.y>0?'crouch':'idle';if(m.crouch&&c.y<=0)this.wsT=10}}
  tryThrow(op){const dx=this.dist(op),dir=Math.atan2(op.x-this.x,op.z-this.z),ang=Math.abs(angDiff(dir,this.yaw));
@@ -580,8 +580,8 @@ function hitTest(att,def,m){
  def.wasCrouch=def.crouching();
  applyDmg(att,def,dmg,true);def.mv=null;def.jk=null;def.fwOn=false;def.yaw=att.atkYaw+Math.PI;
  const kv=(v)=>{def.vx=fx*v*U;def.vz=fz*v*U};
- if(wasAir){def.st='air';def.vy=Math.max(.03,.07-def.combo*.0045);kv(1.6);def.y=Math.max(def.y,.01)}
- else if(m.launch){def.st='air';def.vy=m.launch*U;kv(m.kb||1.5);def.y=.01;msg('LAUNCH!','#ff3d8b',36,30)}
+ if(wasAir){def.st='air';def.vy=Math.max(.03,.07-def.combo*.0045);kv(.9);def.y=Math.max(def.y,.01);att.recCut=Math.round(m.r*.3)}
+ else if(m.launch){def.st='air';def.vy=m.launch*U;kv(Math.min(m.kb||1.5,.35));def.y=.01;att.recCut=Math.round(m.r*.5);msg('LAUNCH!','#ff3d8b',36,30)}
  else if(counter&&m.cs&&!def.ko){def.st='crumple';def.t=0;def.y=0;def.crMo='koStun';kv(1);msg('CRUMPLE!','#ff8a2a',40,36)}
  else if(m.kd||(counter&&m.kdc)||def.ko&&m.launch){def.st='air';def.vy=def.ko?.08:.055;kv(m.kb||5);def.y=.01}
  else{def.st='hit';def.t=(m.hs||16)+(counter?8:0);kv((m.hp||4)*(counter?1.6:1))}
@@ -613,6 +613,17 @@ class CPU{constructor(me,op,lv){this.me=me;this.op=op;this.lv=lv;this.q=[];this.
   for(const p of G.proj)if(p.o!==me&&Math.hypot(p.x-me.x,p.z-me.z)<2.6&&me.can()){if(Math.random()<lv*.5)return this.out(0,-1);if(Math.random()<lv)return this.out(-1,0)}
   if(this.q.length){const s=this.q.shift();return this.out(s[0],s[1],s[2])}
   if(this.wait>0){this.wait--;return this.out(this.hold[0],this.hold[1])}
+  if(me.st==='attack'&&me.mv&&me.mv.next&&this.plan&&this.plan.length){const k=this.plan[0];if(me.mv.next[k]){if(me.t>=me.mv.s){this.plan.shift();return this.out(0,0,[k])}return this.out(0,0)}this.plan=null}
+  if(me.can())this.plan=null;
+  // punish: opponent stuck in recovery (blocked or whiffed) - use the fastest move that still lands
+  if(me.can()&&op.st==='attack'&&op.mv&&op.mv.r&&this.pun!==op.serial){const rem=op.mv.s+op.mv.a+op.mv.r-op.t;
+   if(op.t>op.mv.s+op.mv.a&&rem>=10&&dist<175){this.pun=op.serial;if(Math.random()<.1+lv*.8){
+    if(rem>=16&&dist<150){this.plan=['RP'];return this.out(1,0,['LP'])}
+    if(rem>=13){this.plan=['RP','RK'];return this.out(0,0,['LP'])}
+    this.plan=['RP'];return this.out(0,0,['LP'])}}}
+  // juggle: carry a launched opponent with jab strings, finish with a knockdown
+  if(me.can()&&op.st==='air'&&op.y<1.6){if(dist>112){if(dist>165&&me.st!=='dash'&&me.st!=='run'){this.q=[[0,0],[1,0]];return this.out(1,0)}return this.out(1,0)}
+   if(op.vy<.02){if((op.combo||0)<3){this.plan=['RP'];return this.out(0,0,['LP'])}this.plan=['RK'];return this.out(0,0,['RK'])}return this.out(0,0)}
   if(me.st==='attack'&&me.mv&&me.mv.next&&Math.random()<.35+lv*.3){const ks=Object.keys(me.mv.next);return this.out(0,0,[ks[Math.floor(Math.random()*ks.length)]])}
   if(me.st==='down'&&me.t>20&&me.t<34&&Math.random()<lv*.12)return this.out(0,Math.random()<.5?-1:1,[Math.random()<.65?'LP':'LK']);
   if(!me.can()&&me.st!=='dash')return this.out(0,0);
@@ -626,6 +637,7 @@ class CPU{constructor(me,op,lv){this.me=me;this.op=op;this.lv=lv;this.q=[];this.
   const r=Math.random();
   if(Math.random()<.01){this.hold=[0,-1];this.wait=20;return this.out(0,0)}
   if(dist>330){if(r<.12){this.q=[[0,1],[1,1],[1,0,['LP']]];return this.out(0,1)}if(r<.24){this.q=[[0,0],[1,0],[1,0]];return this.out(1,0)}this.hold=[1,0];this.wait=10+Math.random()*20|0;return this.out(1,0)}
+  if(dist>175&&dist<260&&r>.92&&lv>.3){this.q=[[0,0],[-1,0],[-1,0],[-1,0]];return this.out(-1,0)}
   if(dist>175){if(r<.1+lv*.06){this.q=[[0,0],[1,0],[1,0,['RP']]];return this.out(1,0)}if(r<.2){this.hold=[-1,0];this.wait=12;return this.out(-1,0)}this.hold=[1,0];this.wait=6+Math.random()*10|0;return this.out(1,0)}
   if(Math.random()>.08+lv*.12){this.hold=[r<.5?0:-1,0];this.wait=4;return this.out(this.hold[0],0)}
   const pick=Math.random();
@@ -633,7 +645,7 @@ class CPU{constructor(me,op,lv){this.me=me;this.op=op;this.lv=lv;this.q=[];this.
   if(pick<.5){this.q=[[0,0],[0,0,[['LP','RP','LK','RK'][Math.random()*4|0]]]];return this.out(0,0,['LK','RK'])}
   if(pick<.55&&me.key==='hakan'){this.q=[[0,0],[0,1],[1,1],[1,1],[1,1,[Math.random()<.5?'LP':'RK']]];return this.out(1,0)}
   if(pick<.2)return this.out(0,0,['LP']);if(pick<.32)return this.out(0,0,['RP']);if(pick<.44)return this.out(0,0,['LK']);if(pick<.54)return this.out(0,0,['RK']);
-  if(pick<.66)return this.out(0,1,['LK']);if(pick<.74)return this.out(0,1,['LP']);if(pick<.80)return this.out(1,1,['RP']);if(pick<.86&&me.key==='hakan'){this.q=[[0,0],[0,1],[1,1,['RP']]];return this.out(1,0)}if(pick<.90)return this.out(0,0,['THROW']);if(pick<.94)return this.out(0,0,['RP','RK']);
+  if(pick<.66)return this.out(0,1,['LK']);if(pick<.74)return this.out(0,1,['LP']);if(pick<.80)return this.out(1,1,['RP']);if(pick<.86&&me.key==='hakan'){this.q=[[0,0],[0,1],[1,1,['RP']]];return this.out(1,0)}if(pick<.90&&dist<105)return this.out(0,0,['THROW']);if(pick<.9){this.hold=[1,0];this.wait=6;return this.out(1,0)}if(pick<.94)return this.out(0,0,['RP','RK']);
   this.hold=[-1,0];this.wait=14;return this.out(-1,0)}}
 
 /* ---------- match flow ---------- */
