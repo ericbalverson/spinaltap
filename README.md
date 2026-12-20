@@ -2,13 +2,21 @@
 
 SpinalTap is an arcade fighting game prototype starring Hakan, a self-taught hacker who fights using his NL-7 bionic spine. It's a single HTML file with no build step.
 
+## Play
+
+The live site opens the 3D game (`3d/`). The original 2D version is in `2d/`.
+
+To run it yourself, serve the folder (it uses JavaScript modules, so opening the file directly won't work): run `python3 -m http.server` in the repo folder, then go to `http://localhost:8000/`. Plug in a fight stick or gamepad and press a button, and it will show up on the title screen. Use Chrome or Edge.
+
 ## 3D version
 
-`3d/index.html` is a 3D rebuild using three.js (WebGL), which is bundled in `3d/lib` so it runs offline. It has a lit warehouse arena with bloom and shadows, 3D fighters, and Tekken-style movement: tap up or down to sidestep, hold up to sidewalk, a camera that tracks around the fight, and attacks that sidesteps can dodge (some moves home in). Because it uses JavaScript modules, it has to be served rather than opened as a file: run `python3 -m http.server` in the repo folder, then go to `http://localhost:8000/3d/`. Add `#selftest` to the URL for a headless CPU-vs-CPU check. three.js is MIT licensed (see `3d/lib/THREE-LICENSE.txt`).
+`3d/index.html` uses three.js (WebGL), bundled in `3d/lib` so it runs offline. three.js is MIT licensed (see `3d/lib/THREE-LICENSE.txt`).
 
-## Play (2D)
-
-Open `index.html` in Chrome or Edge, or serve the folder with any static server (for example `python3 -m http.server`). Plug in a fight stick or gamepad and press a button, and it will show up on the title screen.
+- Look: cel-shaded anime fighters with ink outlines, a golden-hour warehouse arena with bloom, shadows, neon signs and caution-stripe walls.
+- Presentation: VS screen, round-intro camera with name cards, announcer voice (uses the browser's speech voice), original synth music, hit sparks, counter-hit flashes, slow-motion K.O. camera, cinematic super camera, Tekken-style HUD. Music and announcer can be turned off on the title screen.
+- Movement: tap up or down to sidestep, hold up to sidewalk, dash and backdash; homing moves catch sidesteps.
+- Tekken-style systems: wall splats (knock the opponent into the barrier for a free combo), quick get-up roll (1 or 2 as you land), get-up kick (3 or 4 while down), juggles, Voltage Uppercut (→ N ↓ ↘ + 2), and Rage at low health with a red aura and a free NL-7 Overclock.
+- URL options: `?low` for slower computers (no shadows or outlines), `#selftest` for a headless CPU-vs-CPU check, `#shotN` to render frame N for screenshots.
 
 ## Controls
 
@@ -29,4 +37,4 @@ Keyboard: WASD to move. U, I, J and K are 1 to 4. L is throw, O is Spine Sync, H
 - NL-7 meter: 7 spine lights. Spine Sync slows the opponent (3 lights), Ctrl+Z rewinds one second (1 light), and NL-7 Overclock is the super (7 lights, or once per round at low health).
 - Modes: Versus CPU (3 levels), 2 players, Training (with dummy settings and an input display).
 
-`index.html#selftest` runs a CPU-vs-CPU match headlessly and prints the results, which is handy for catching errors.
+`2d/index.html#selftest` and `3d/index.html#selftest` run a CPU-vs-CPU match headlessly and print the results, which is handy for catching errors.
