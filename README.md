@@ -2,7 +2,11 @@
 
 SpinalTap is an arcade fighting game prototype starring Hakan, a self-taught hacker who fights using his NL-7 bionic spine. It's a single HTML file with no build step.
 
-## Play
+## 3D version
+
+`3d/index.html` is a 3D rebuild using three.js (WebGL), which is bundled in `3d/lib` so it runs offline. It has a lit warehouse arena with bloom and shadows, 3D fighters, and Tekken-style movement: tap up or down to sidestep, hold up to sidewalk, a camera that tracks around the fight, and attacks that sidesteps can dodge (some moves home in). Because it uses JavaScript modules, it has to be served rather than opened as a file: run `python3 -m http.server` in the repo folder, then go to `http://localhost:8000/3d/`. Add `#selftest` to the URL for a headless CPU-vs-CPU check. three.js is MIT licensed (see `3d/lib/THREE-LICENSE.txt`).
+
+## Play (2D)
 
 Open `index.html` in Chrome or Edge, or serve the folder with any static server (for example `python3 -m http.server`). Plug in a fight stick or gamepad and press a button, and it will show up on the title screen.
 
