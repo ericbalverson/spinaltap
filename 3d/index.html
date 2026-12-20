@@ -338,66 +338,66 @@ P.rh={t:4,bua:40,bfa:140,fua:30,ffa:120,bth:24,bsh:14,fth:-6,fsh:-10,tw:-.85,lea
 for(const k in P){const p=P[k];for(const q of ['hy','bab','fab'])if(p[q]===undefined)p[q]=0;if(p.tw===undefined)p.tw=clampN((p.bua-p.fua)/150,-.6,.6)*.75;if(p.lean===undefined)p.lean=0}
 function clampN(v,a,b){return Math.max(a,Math.min(b,v))}
 const MV={
- '1':{n:'Jab',s:9,a:3,r:12,dmg:7,lvl:'h',hb:[20,98,118,152],hs:14,hp:3,bs:10,bp:4,pose:'jab',next:{LP:'11',RP:'12'}},
- '11':{n:'Double jab',s:8,a:3,r:14,dmg:7,lvl:'h',hb:[20,98,118,152],hs:15,hp:3,bs:10,bp:4,pose:'jab2',next:{RP:'112'}},
- '112':{n:'Jab, jab, cross',s:11,a:3,r:20,dmg:12,lvl:'h',hb:[20,108,118,152],hs:20,hp:7,bs:12,bp:7,pose:'cross',kdc:1},
- '12':{n:'One-two',s:10,a:3,r:18,dmg:10,lvl:'h',hb:[20,108,118,152],hs:18,hp:5,bs:12,bp:6,pose:'cross',next:{RK:'124',LP:'121'}},
- '121':{n:'One-two, hook',s:12,a:3,r:20,dmg:12,lvl:'h',hb:[15,100,115,156],hs:20,hp:6,bs:12,bp:7,pose:'hook',toSt:'gl'},
- '124':{n:'Patch Kick',s:16,a:4,r:26,dmg:16,lvl:'h',hb:[25,122,115,168],hs:22,hp:6,bs:14,bp:8,pose:'hk',kd:1,homing:1},
- '2':{n:'Straight',s:11,a:3,r:16,dmg:10,lvl:'h',hb:[20,108,118,152],hs:18,hp:5,bs:12,bp:6,pose:'cross',next:{LK:'23',LP:'21'}},
- '21':{n:'Straight, hook',s:11,a:3,r:18,dmg:11,lvl:'h',hb:[15,100,115,156],hs:18,hp:5,bs:12,bp:6,pose:'hook',next:{RK:'214'}},
- '214':{n:'Straight, hook, low kick',s:15,a:4,r:24,dmg:12,lvl:'l',hb:[20,112,0,50],hs:16,hp:4,bs:16,bp:4,pose:'lowk'},
- '23':{n:'Straight, mid kick',s:14,a:4,r:20,dmg:13,lvl:'m',hb:[20,112,68,112],hs:20,hp:7,bs:14,bp:8,pose:'lrh',pre:'lrhc'},
- '3':{n:'Mid kick',s:14,a:4,r:18,dmg:12,lvl:'m',hb:[20,112,68,112],hs:18,hp:6,bs:12,bp:7,pose:'lrh',next:{RK:'34'},pre:'lrhc'},
- '34':{n:'Mid kick, high roundhouse',s:13,a:4,r:22,dmg:14,lvl:'h',hb:[25,122,115,168],hs:20,hp:6,bs:14,bp:8,pose:'bk',kdc:1},
- '4':{n:'High kick',s:15,a:4,r:22,dmg:15,lvl:'h',hb:[25,122,118,168],hs:20,hp:6,bs:14,bp:8,pose:'hk',kdc:1,homing:1,next:{RK:'44'}},
- '44':{n:'Twin roundhouse',s:15,a:4,r:26,dmg:16,lvl:'m',hb:[20,118,68,120],kd:1,kb:6,bs:16,bp:9,pose:'rh',pre:'rhc'},
- 'f1':{n:'Spark Elbow',s:12,a:3,r:18,dmg:13,lvl:'m',hb:[10,82,85,140],hs:20,hp:6,bs:12,bp:8,pose:'elbow',lunge:25,next:{RP:'f12'}},
- 'f12':{n:'Spark Elbow, uppercut',s:13,a:3,r:24,dmg:14,lvl:'m',hb:[15,88,80,175],launch:12,kb:1.4,bs:18,bp:5,pose:'luppr'},
- 'f2':{n:'Overhand',s:16,a:4,r:22,dmg:18,lvl:'m',hb:[20,108,90,150],hs:22,hp:8,bs:14,bp:10,pose:'overhand',lunge:35,cs:1,toSt:'gl'},
- 'f3':{n:'Front kick',s:14,a:4,r:20,dmg:14,lvl:'m',hb:[20,118,70,125],hs:18,hp:10,bs:12,bp:12,pose:'frontk',lunge:15,pre:'fch'},
- 'f4':{n:'Axe Kick',s:20,a:4,r:24,dmg:20,lvl:'m',hb:[20,115,60,175],kd:1,kb:2,bs:14,bp:6,pose:'axek',lunge:20,pre:'axc'},
- 'fp':{n:'Lunge Punch',s:16,a:4,r:26,dmg:18,lvl:'m',hb:[15,108,85,140],kd:1,kb:12,bs:18,bp:14,pose:'palm',lunge:20},
- 'b1':{n:'Backfist',s:9,a:3,r:14,dmg:8,lvl:'h',hb:[20,104,118,156],hs:16,hp:4,bs:10,bp:5,pose:'backfist',toSt:'gl'},
- 'b2':{n:'Body Blow',s:13,a:3,r:18,dmg:13,lvl:'m',hb:[15,95,70,115],hs:20,hp:5,bs:12,bp:6,pose:'body',next:{LP:'b21'}},
- 'b21':{n:'Body blow, uppercut',s:12,a:3,r:22,dmg:12,lvl:'m',hb:[15,88,80,170],hs:22,hp:6,bs:16,bp:6,pose:'luppr',kdc:1},
- 'b3':{n:'Push Kick',s:15,a:4,r:22,dmg:14,lvl:'m',hb:[20,125,70,125],kd:1,kb:10,bs:12,bp:16,pose:'sidek',pre:'fch'},
- 'b4':{n:'Spinning Heel',s:17,a:4,r:26,dmg:19,lvl:'h',hb:[20,125,115,170],kd:1,kb:6,bs:14,bp:10,pose:'hk',spin:1,homing:1},
- 'd1':{n:'Low jab',s:10,a:3,r:12,dmg:5,lvl:'l',hb:[20,92,20,60],hs:12,hp:3,bs:10,bp:3,pose:'djab',crouch:1},
- 'd2':{n:'Gut punch',s:12,a:3,r:18,dmg:11,lvl:'m',hb:[20,100,50,100],hs:18,hp:5,bs:12,bp:6,pose:'dhook',crouch:1},
- 'd3':{n:'Shin kick',s:12,a:3,r:18,dmg:8,lvl:'l',hb:[20,108,0,45],hs:14,hp:3,bs:14,bp:3,pose:'lowk',crouch:1},
- 'd4':{n:'Low roundhouse',s:14,a:4,r:22,dmg:11,lvl:'l',hb:[20,120,0,40],hs:16,hp:3,bs:16,bp:4,pose:'dround',crouch:1},
- 'db4':{n:'Sweep',s:16,a:4,r:24,dmg:12,lvl:'l',hb:[20,128,0,36],hs:16,hp:3,bs:16,bp:4,pose:'sweep',crouch:1,kd:1,homing:1},
- 'df1':{n:'Body jab',s:11,a:3,r:14,dmg:9,lvl:'m',hb:[20,98,75,115],hs:16,hp:4,bs:10,bp:5,pose:'body',next:{RP:'df12'}},
- 'df12':{n:'Body jab, straight',s:11,a:3,r:18,dmg:10,lvl:'h',hb:[20,108,118,152],hs:18,hp:6,bs:12,bp:6,pose:'cross'},
- 'df2':{n:'Launcher',s:15,a:4,r:26,dmg:14,lvl:'m',hb:[15,88,80,175],launch:13,kb:1.5,bs:18,bp:5,pose:'upper',pre:'upDip'},
+ '1':{lim:'hL',n:'Jab',s:9,a:3,r:12,dmg:7,lvl:'h',hb:[20,98,118,152],hs:14,hp:3,bs:10,bp:4,pose:'jab',next:{LP:'11',RP:'12'}},
+ '11':{lim:'hL',moPk:5.47,n:'Double jab',s:8,a:3,r:14,dmg:7,lvl:'h',hb:[20,98,118,152],hs:15,hp:3,bs:10,bp:4,pose:'jab2',next:{RP:'112'}},
+ '112':{lim:'hR',moPk:6.13,n:'Jab, jab, cross',s:11,a:3,r:20,dmg:12,lvl:'h',hb:[20,108,118,152],hs:20,hp:7,bs:12,bp:7,pose:'cross',kdc:1},
+ '12':{lim:'hR',n:'One-two',s:10,a:3,r:18,dmg:10,lvl:'h',hb:[20,108,118,152],hs:18,hp:5,bs:12,bp:6,pose:'cross',next:{RK:'124',LP:'121'}},
+ '121':{lim:'hL',n:'One-two, hook',s:12,a:3,r:20,dmg:12,lvl:'h',hb:[15,100,115,156],hs:20,hp:6,bs:12,bp:7,pose:'hook',toSt:'gl'},
+ '124':{lim:'fR',moPk:34.71,n:'Patch Kick',s:16,a:4,r:26,dmg:16,lvl:'h',hb:[25,122,115,168],hs:22,hp:6,bs:14,bp:8,pose:'hk',kd:1,homing:1},
+ '2':{lim:'hR',n:'Straight',s:11,a:3,r:16,dmg:10,lvl:'h',hb:[20,108,118,152],hs:18,hp:5,bs:12,bp:6,pose:'cross',next:{LK:'23',LP:'21'}},
+ '21':{lim:'hL',n:'Straight, hook',s:11,a:3,r:18,dmg:11,lvl:'h',hb:[15,100,115,156],hs:18,hp:5,bs:12,bp:6,pose:'hook',next:{RK:'214'}},
+ '214':{lim:'fL',n:'Straight, hook, low kick',s:15,a:4,r:24,dmg:12,lvl:'l',hb:[20,112,0,50],hs:16,hp:4,bs:16,bp:4,pose:'lowk'},
+ '23':{lim:'fL',n:'Straight, mid kick',s:14,a:4,r:20,dmg:13,lvl:'m',hb:[20,112,68,112],hs:20,hp:7,bs:14,bp:8,pose:'lrh',pre:'lrhc'},
+ '3':{lim:'fR',n:'Mid kick',s:14,a:4,r:18,dmg:12,lvl:'m',hb:[20,112,68,112],hs:18,hp:6,bs:12,bp:7,pose:'lrh',next:{RK:'34'},pre:'lrhc'},
+ '34':{lim:'fL',moPk:124.24,n:'Mid kick, high roundhouse',s:13,a:4,r:22,dmg:14,lvl:'h',hb:[25,122,115,168],hs:20,hp:6,bs:14,bp:8,pose:'bk',kdc:1},
+ '4':{lim:'fR',n:'High kick',s:15,a:4,r:22,dmg:15,lvl:'h',hb:[25,122,118,168],hs:20,hp:6,bs:14,bp:8,pose:'hk',kdc:1,homing:1,next:{RK:'44'}},
+ '44':{lim:'fR',n:'Twin roundhouse',s:15,a:4,r:26,dmg:16,lvl:'m',hb:[20,118,68,120],kd:1,kb:6,bs:16,bp:9,pose:'rh',pre:'rhc'},
+ 'f1':{moPk:48.22,n:'Spark Elbow',s:12,a:3,r:18,dmg:13,lvl:'m',hb:[10,82,85,140],hs:20,hp:6,bs:12,bp:8,pose:'elbow',lunge:25,next:{RP:'f12'}},
+ 'f12':{lim:'hL',n:'Spark Elbow, uppercut',s:13,a:3,r:24,dmg:14,lvl:'m',hb:[15,88,80,175],launch:12,kb:1.4,bs:18,bp:5,pose:'luppr'},
+ 'f2':{lim:'hR',n:'Overhand',s:16,a:4,r:22,dmg:18,lvl:'m',hb:[20,108,90,150],hs:22,hp:8,bs:14,bp:10,pose:'overhand',lunge:35,cs:1,toSt:'gl'},
+ 'f3':{lim:'fR',moPk:118.0,n:'Front kick',s:14,a:4,r:20,dmg:14,lvl:'m',hb:[20,118,70,125],hs:18,hp:10,bs:12,bp:12,pose:'frontk',lunge:15,pre:'fch'},
+ 'f4':{lim:'fL',n:'Axe Kick',s:20,a:4,r:24,dmg:20,lvl:'m',hb:[20,115,60,175],kd:1,kb:2,bs:14,bp:6,pose:'axek',lunge:20,pre:'axc'},
+ 'fp':{lim:'hL',n:'Lunge Punch',s:16,a:4,r:26,dmg:18,lvl:'m',hb:[15,108,85,140],kd:1,kb:12,bs:18,bp:14,pose:'palm',lunge:20},
+ 'b1':{lim:'hL',n:'Backfist',s:9,a:3,r:14,dmg:8,lvl:'h',hb:[20,104,118,156],hs:16,hp:4,bs:10,bp:5,pose:'backfist',toSt:'gl'},
+ 'b2':{lim:'hR',n:'Body Blow',s:13,a:3,r:18,dmg:13,lvl:'m',hb:[15,95,70,115],hs:20,hp:5,bs:12,bp:6,pose:'body',next:{LP:'b21'}},
+ 'b21':{lim:'hL',n:'Body blow, uppercut',s:12,a:3,r:22,dmg:12,lvl:'m',hb:[15,88,80,170],hs:22,hp:6,bs:16,bp:6,pose:'luppr',kdc:1},
+ 'b3':{lim:'fR',n:'Push Kick',s:15,a:4,r:22,dmg:14,lvl:'m',hb:[20,125,70,125],kd:1,kb:10,bs:12,bp:16,pose:'sidek',pre:'fch'},
+ 'b4':{lim:'fL',moPk:115.28,n:'Spinning Heel',s:17,a:4,r:26,dmg:19,lvl:'h',hb:[20,125,115,170],kd:1,kb:6,bs:14,bp:10,pose:'hk',spin:1,homing:1},
+ 'd1':{lim:'hL',n:'Low jab',s:10,a:3,r:12,dmg:5,lvl:'l',hb:[20,92,20,60],hs:12,hp:3,bs:10,bp:3,pose:'djab',crouch:1},
+ 'd2':{lim:'hR',n:'Gut punch',s:12,a:3,r:18,dmg:11,lvl:'m',hb:[20,100,50,100],hs:18,hp:5,bs:12,bp:6,pose:'dhook',crouch:1},
+ 'd3':{lim:'fR',moPk:42.9,n:'Shin kick',s:12,a:3,r:18,dmg:8,lvl:'l',hb:[20,108,0,45],hs:14,hp:3,bs:14,bp:3,pose:'lowk',crouch:1},
+ 'd4':{lim:'fR',moPk:42.92,n:'Low roundhouse',s:14,a:4,r:22,dmg:11,lvl:'l',hb:[20,120,0,40],hs:16,hp:3,bs:16,bp:4,pose:'dround',crouch:1},
+ 'db4':{lim:'fL',moPk:128.17,n:'Sweep',s:16,a:4,r:24,dmg:12,lvl:'l',hb:[20,128,0,36],hs:16,hp:3,bs:16,bp:4,pose:'sweep',crouch:1,kd:1,homing:1},
+ 'df1':{lim:'hL',n:'Body jab',s:11,a:3,r:14,dmg:9,lvl:'m',hb:[20,98,75,115],hs:16,hp:4,bs:10,bp:5,pose:'body',next:{RP:'df12'}},
+ 'df12':{lim:'hR',n:'Body jab, straight',s:11,a:3,r:18,dmg:10,lvl:'h',hb:[20,108,118,152],hs:18,hp:6,bs:12,bp:6,pose:'cross'},
+ 'df2':{lim:'hL',n:'Launcher',s:15,a:4,r:26,dmg:14,lvl:'m',hb:[15,88,80,175],launch:13,kb:1.5,bs:18,bp:5,pose:'upper',pre:'upDip'},
  'df3':{n:'Knee',s:13,a:4,r:20,dmg:13,lvl:'m',hb:[10,72,60,120],hs:20,hp:6,bs:14,bp:7,pose:'knee',lunge:15},
- 'df4':{n:'Rising Kick',s:14,a:4,r:22,dmg:15,lvl:'m',hb:[20,115,70,165],hs:20,hp:7,bs:14,bp:8,pose:'risek'},
- 'uf4':{n:'Jumping Knee',s:15,a:5,r:26,dmg:17,lvl:'m',hb:[5,78,70,150],launch:11,kb:1.6,bs:18,bp:6,pose:'knee',hop:.35,lunge:30},
- 'ff2':{n:'Glitch Dash',s:18,a:5,r:22,dmg:18,lvl:'m',hb:[20,112,80,132],kd:1,kb:9,bs:14,bp:10,pose:'cross',vel:t=>t<16?11:0,ghost:1},
- 'ff3':{n:'Slide',s:18,a:6,r:30,dmg:15,lvl:'l',hb:[20,140,0,40],kd:1,kb:4,bs:22,bp:6,pose:'sweep',crouch:1,vel:t=>t<22?10:0},
+ 'df4':{lim:'fL',moPk:122.24,n:'Rising Kick',s:14,a:4,r:22,dmg:15,lvl:'m',hb:[20,115,70,165],hs:20,hp:7,bs:14,bp:8,pose:'risek'},
+ 'uf4':{lim:'fL',n:'Jumping Knee',s:15,a:5,r:26,dmg:17,lvl:'m',hb:[5,78,70,150],launch:11,kb:1.6,bs:18,bp:6,pose:'knee',hop:.35,lunge:30},
+ 'ff2':{lim:'hL',n:'Glitch Dash',s:18,a:5,r:22,dmg:18,lvl:'m',hb:[20,112,80,132],kd:1,kb:9,bs:14,bp:10,pose:'cross',vel:t=>t<16?11:0,ghost:1},
+ 'ff3':{lim:'fL',n:'Slide',s:18,a:6,r:30,dmg:15,lvl:'l',hb:[20,140,0,40],kd:1,kb:4,bs:22,bp:6,pose:'sweep',crouch:1,vel:t=>t<22?10:0},
  'qcf1':{n:'Byte Bite',s:16,a:1,r:26,proj:{dmg:13,lvl:'m',v:9},pose:'cast'},
- 'jf2':{n:'Voltage Uppercut',s:13,a:3,r:24,dmg:17,lvl:'m',hb:[15,92,80,175],launch:14,kb:1.4,bs:20,bp:5,pose:'upper',pre:'upDip',volt:1},
- 'cd1':{n:'Static Hook',s:13,a:3,r:22,dmg:15,lvl:'m',hb:[15,100,80,140],kd:1,kb:5,bs:16,bp:8,pose:'bhook',homing:1},
- 'cd4':{n:'Static Sweep',s:16,a:4,r:30,dmg:14,lvl:'l',hb:[20,130,0,40],launch:8,kb:2,bs:24,bp:5,pose:'dround',crouch:1},
- 'ws1':{n:'Rising jab',s:11,a:3,r:14,dmg:10,lvl:'m',hb:[20,100,80,140],hs:18,hp:5,bs:10,bp:6,pose:'jab'},
- 'ws2':{n:'Rising Uppercut',s:14,a:4,r:24,dmg:15,lvl:'m',hb:[15,90,80,175],launch:13,kb:1.4,bs:18,bp:5,pose:'upper',pre:'upDip'},
+ 'jf2':{lim:'hL',n:'Voltage Uppercut',s:13,a:3,r:24,dmg:17,lvl:'m',hb:[15,92,80,175],launch:14,kb:1.4,bs:20,bp:5,pose:'upper',pre:'upDip',volt:1},
+ 'cd1':{lim:'hR',n:'Static Hook',s:13,a:3,r:22,dmg:15,lvl:'m',hb:[15,100,80,140],kd:1,kb:5,bs:16,bp:8,pose:'bhook',homing:1},
+ 'cd4':{lim:'fR',n:'Static Sweep',s:16,a:4,r:30,dmg:14,lvl:'l',hb:[20,130,0,40],launch:8,kb:2,bs:24,bp:5,pose:'dround',crouch:1},
+ 'ws1':{lim:'hL',moPk:10.9,n:'Rising jab',s:11,a:3,r:14,dmg:10,lvl:'m',hb:[20,100,80,140],hs:18,hp:5,bs:10,bp:6,pose:'jab'},
+ 'ws2':{lim:'hL',n:'Rising Uppercut',s:14,a:4,r:24,dmg:15,lvl:'m',hb:[15,90,80,175],launch:13,kb:1.4,bs:18,bp:5,pose:'upper',pre:'upDip'},
  'ws4':{n:'Rising knee',s:12,a:4,r:20,dmg:14,lvl:'m',hb:[10,76,60,130],hs:22,hp:7,bs:14,bp:8,pose:'knee'},
- 'ss1':{n:'Sidestep hook',s:12,a:3,r:18,dmg:13,lvl:'h',hb:[15,100,115,156],hs:20,hp:6,bs:12,bp:7,pose:'hook',homing:1},
- 'ss4':{n:'Sidestep spin kick',s:15,a:4,r:24,dmg:16,lvl:'m',hb:[20,118,68,120],kd:1,kb:6,bs:14,bp:9,pose:'rh',homing:1,spin:1,pre:'rhc'},
- 'gl1':{n:'Glitch Jab',s:8,a:3,r:12,dmg:8,lvl:'h',hb:[20,100,118,152],hs:16,hp:4,bs:10,bp:4,pose:'jab',toSt:'gl'},
- 'gl2':{n:'Byte Uppercut',s:14,a:4,r:24,dmg:15,lvl:'m',hb:[15,90,80,175],launch:13,kb:1.4,bs:18,bp:5,pose:'upper',pre:'upDip'},
- 'gl3':{n:'Glitch Sweep',s:15,a:4,r:26,dmg:13,lvl:'l',hb:[20,128,0,40],kd:1,kb:3,bs:18,bp:5,pose:'sweep',crouch:1},
- 'gl4':{n:'Overflow Kick',s:15,a:4,r:24,dmg:18,lvl:'h',hb:[25,125,118,170],kd:1,kb:7,bs:14,bp:9,pose:'risek',homing:1},
+ 'ss1':{lim:'hL',n:'Sidestep hook',s:12,a:3,r:18,dmg:13,lvl:'h',hb:[15,100,115,156],hs:20,hp:6,bs:12,bp:7,pose:'hook',homing:1},
+ 'ss4':{lim:'fR',n:'Sidestep spin kick',s:15,a:4,r:24,dmg:16,lvl:'m',hb:[20,118,68,120],kd:1,kb:6,bs:14,bp:9,pose:'rh',homing:1,spin:1,pre:'rhc'},
+ 'gl1':{lim:'hL',moPk:6.53,n:'Glitch Jab',s:8,a:3,r:12,dmg:8,lvl:'h',hb:[20,100,118,152],hs:16,hp:4,bs:10,bp:4,pose:'jab',toSt:'gl'},
+ 'gl2':{lim:'hL',n:'Byte Uppercut',s:14,a:4,r:24,dmg:15,lvl:'m',hb:[15,90,80,175],launch:13,kb:1.4,bs:18,bp:5,pose:'upper',pre:'upDip'},
+ 'gl3':{lim:'fR',n:'Glitch Sweep',s:15,a:4,r:26,dmg:13,lvl:'l',hb:[20,128,0,40],kd:1,kb:3,bs:18,bp:5,pose:'sweep',crouch:1},
+ 'gl4':{lim:'fR',moPk:116.73,n:'Overflow Kick',s:15,a:4,r:24,dmg:18,lvl:'h',hb:[25,125,118,170],kd:1,kb:7,bs:14,bp:9,pose:'risek',homing:1},
  'fw':{n:'Firewall',s:3,a:24,r:16,parry:1,pose:'guard'},
  'thr13':{n:'Byte Suplex',s:10,a:2,r:26,thr:'13',pose:'grab'},
  'thr24':{n:'Data Toss',s:10,a:2,r:26,thr:'24',pose:'grab'},
  'jk':{n:'Jump kick',dmg:12,lvl:'m',hb:[15,98,25,95],hs:18,hp:5,bs:12,bp:6,pose:'jk'},
  'over':{n:'NL-7 Overclock',s:8,a:14,r:30,dmg:1,lvl:'m',hb:[10,115,60,165],sup:1,vel:t=>t>8&&t<22?15:0,pose:'cross',ghost:1,homing:1},
- 'gk':{n:'Get-up kick',s:12,a:4,r:22,dmg:12,lvl:'m',hb:[20,112,40,100],hs:16,hp:6,bs:12,bp:7,pose:'mk'},
+ 'gk':{lim:'fL',n:'Get-up kick',s:12,a:4,r:22,dmg:12,lvl:'m',hb:[20,112,40,100],hs:16,hp:6,bs:12,bp:7,pose:'mk'},
  'sync':{n:'Spine Sync',s:22,a:0,r:6,pose:'sync'},
  'rew':{n:'Ctrl+Z',s:14,a:0,r:4,pose:'guard'},
- 'hb':{n:'Heat Burst',s:16,a:4,r:22,dmg:10,lvl:'m',hb:[0,105,40,170],hs:30,hp:14,bs:16,bp:18,pose:'palm',armor:1,pre:'sync'},
+ 'hb':{lim:'hL',n:'Heat Burst',s:16,a:4,r:22,dmg:10,lvl:'m',hb:[0,105,40,170],hs:30,hp:14,bs:16,bp:18,pose:'palm',armor:1,pre:'sync'},
  'hs':{n:'Heat Smash',s:15,a:5,r:30,dmg:32,lvl:'m',hb:[10,128,60,160],kd:1,kb:16,bs:20,bp:16,pose:'overhand',lunge:28,mo:'bigHook',homing:1,armor:1}
 };
 // mocap clips: A = Fist Fight A (0s), BAG = Punching Bag (4.7s), B = Fist Fight B (7.967s)
@@ -602,7 +602,7 @@ class F{
   if(mm.lunge&&this.t<=mm.s)this.fwd(mm.lunge/mm.s*U);
   if(mm.hop){const T=mm.s+mm.a+8;this.y=this.t<T?Math.sin(Math.PI*this.t/T)*mm.hop:0}
   this.spinA=mm.spin?Math.PI*2*clamp(this.t/(mm.s+mm.a),0,1):0;
-  if(mm.mo){const S=SEG[mm.mo],T=this.t;this.moT=T<=mm.s?lerp(S[0],S[1],T/mm.s):lerp(S[1],lerp(S[1],S[2],.45),clamp((T-mm.s)/(mm.a+mm.r*.35),0,1))}// strike, short follow-through, then hold while the weight hands back to guard
+  if(mm.mo){const S=SEG[mm.mo],T=this.t;const S1=mm.moPk||S[1],Tp=mm.s+Math.floor(mm.a/2);this.moT=T<=Tp?lerp(S[0],S1,T/Tp):lerp(S1,lerp(S1,S[2],.45),clamp((T-Tp)/(mm.a+mm.r*.35),0,1))}// strike, short follow-through, then hold while the weight hands back to guard
   if(this.t<m.s-3||m.homing&&this.t<=m.s+m.a){const ty=Math.atan2(op.x-this.x,op.z-this.z);this.atkYaw=ty;this.yaw=ty}
   if(m.vel)this.fwd(m.vel(this.t)*U);
   if(m.proj&&this.t===m.s){G.proj.push({x:this.x+this.fx*.6,z:this.z+this.fz*.6,y:1.1*this.ch.sc,vx:this.fx*m.proj.v*U,vz:this.fz*m.proj.v*U,o:this,dmg:Math.round(m.proj.dmg*this.ch.dm),life:140,key:this.key,mesh:null});snd('proj')}
@@ -1350,6 +1350,7 @@ function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
   m.hips.position.y+=(f.y-mn+.003)/m.ch.sc;
   // airborne mocap (flying kick): lift by how far the clip's hips rise above standing height
   if(f.st==='attack'&&f.moW[0]>.05){const hh=moH(f.moT);if(hh>1.02)m.hips.position.y+=(hh-1)*.5*f.moW[0]}}
+ strikeIK(f,m);
  inertialize(f,m);
  wallKeep(f,m);
  if(m.hairG){const hg=m.hairG,hp=hg.getWorldPosition(_hv1),S=hg.userData;if(!S.p){S.p=hp.clone();S.ax=0;S.az=0;S.vx=0;S.vz=0}
@@ -1386,6 +1387,36 @@ function legIK(m,L,T,w){// T: ankle target in hips-local space
  _gq.setFromUnitVectors(_g4.copy(A2).sub(K2).normalize(),_g5.copy(Tw).sub(K2).normalize());_gq2.identity().slerp(_gq,w);
  // kn's parent is hp, so this delta (in hp space) premultiplies kn's local rotation
  L.kn.quaternion.premultiply(_gq2)}
+/* ---------- strike reach IK: the limb that hits is pulled onto its hitbox during the active frames ----------
+ Mocap and hand-made poses rarely land exactly where the gameplay hitbox is. During startup the striking hand or foot is
+ eased toward the hitbox (reach and height only, capped), held there through the active frames, then released in recovery. */
+const _sk1=new THREE.Vector3(),_sk2=new THREE.Vector3(),_sk3=new THREE.Vector3(),_skq=new THREE.Quaternion(),_skq2=new THREE.Quaternion();
+function rotTo(J,from,to){// rotate joint J (world space) so direction 'from' becomes 'to'
+ _skq.setFromUnitVectors(from.normalize(),to.normalize());J.getWorldQuaternion(_skq2);_skq2.premultiply(_skq);
+ J.parent.getWorldQuaternion(_skq).invert();J.quaternion.copy(_skq.multiply(_skq2))}
+function twoBone(J1,J2,J3,T){J1.updateMatrixWorld(true);
+ const p1=J1.getWorldPosition(new THREE.Vector3()),p2=J2.getWorldPosition(new THREE.Vector3()),p3=J3.getWorldPosition(new THREE.Vector3());
+ const a=p2.distanceTo(p1),b=p3.distanceTo(p2),d=Math.min(T.distanceTo(p1),(a+b)*.99),dir=_sk1.copy(T).sub(p1).normalize();
+ const pole=_sk2.copy(p2).sub(p1);pole.addScaledVector(dir,-pole.dot(dir));if(pole.lengthSq()<1e-8)return;pole.normalize();
+ const ca=clamp((a*a+d*d-b*b)/(2*a*d),-1,1),sa=Math.sqrt(1-ca*ca);
+ const Kn=_sk3.copy(p1).addScaledVector(dir,a*ca).addScaledVector(pole,a*sa);
+ rotTo(J1,p2.clone().sub(p1),Kn.clone().sub(p1));J1.updateMatrixWorld(true);
+ const q2=J2.getWorldPosition(new THREE.Vector3()),q3=J3.getWorldPosition(new THREE.Vector3());
+ rotTo(J2,q3.sub(q2),T.clone().sub(q2));J2.updateMatrixWorld(true)}
+function strikeIK(f,m){const mv=f.mv;if(f.st!=='attack'||!mv||!mv.lim||!mv.hb)return;
+ const T=f.t,s=mv.s,a=mv.a,k=Math.max(3,Math.min(7,s>>1));
+ const sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+ const w=T<s?sm((T-(s-k))/k):T<s+a?1:1-sm((T-s-a)/Math.max(4,mv.r*.4));if(w<.01)return;
+ const leg=mv.lim[0]==='f',L=mv.lim==='hL'?m.lead:mv.lim==='hR'?m.back:mv.lim==='fL'?m.lL:m.lB;
+ const J1=leg?L.hp:L.sh,J2=leg?L.kn:L.el,J3=leg?L.an:L.fist,E=leg?L.toe:L.fist;
+ m.root.updateMatrixWorld(true);const e=E.getWorldPosition(new THREE.Vector3()),fx=Math.sin(f.atkYaw),fz=Math.cos(f.atkYaw);
+ const cx=(e.x-f.x)*fx+(e.z-f.z)*fz,cy=e.y-f.y;if(cx<.05)return;
+ const gs=f.ch.gs,rs=1+(gs-1)*.3,x1=mv.hb[1]*U*rs,y0=mv.hb[2]*U*gs+.08,y1=mv.hb[3]*U*gs-.08;
+ const dx=clamp(x1-.12-cx,0,.3),ty=y0<y1?clamp(cy,y0,y1):(y0+y1)/2,dy=clamp(Math.max(ty,.04)-cy,-.4,.4);
+ if(dx<.005&&Math.abs(dy)<.005)return;
+ const tgt=e.clone();tgt.x+=fx*dx*w;tgt.z+=fz*dx*w;tgt.y+=dy*w;
+ if(leg){const off=L.an.getWorldPosition(new THREE.Vector3()).sub(e);tgt.add(off)}
+ twoBone(J1,J2,J3,tgt)}
 function gait(f,m){const loco=['walk','swalk','ss','dash','bdash','run'].includes(f.st);
  const px=f.x,pz=f.z,vx=m._gx===undefined?0:px-m._gx,vz=m._gx===undefined?0:pz-m._gz;m._gx=px;m._gz=pz;
  const dwt=Math.abs((f.walkT||0)-(m._gw??(f.walkT||0)));m._gw=f.walkT||0;
@@ -1668,7 +1699,7 @@ function loop(now){acc+=Math.min(100,now-last);last=now;
  if(G.mode!=='fight')G.frame++;
  if(R3)R3.draw();hud();requestAnimationFrame(loop)}
 addEventListener('gamepadconnected',statusTick);
-showOv('title');window.__dbg={G,step,poseModel,MV,SEG,R3};
+showOv('title');window.__dbg={G,step,poseModel,MV,SEG,R3,startMatch,beginFight};
 if(TEST){const out=[];window.onerror=(m,s,l)=>{out.push('ERR '+m+' line '+l)};
  try{G.diff=1;startMatch('cpu');const seen={};let n=0,ss=0;
   while(n<60*60*8&&G.phase!=='end'){step();for(const f of G.p){if(f.st==='attack')seen[f.key+':'+f.mid]=1;seen['st:'+f.st]=1;if(f.st==='ss')ss++}n++}
