@@ -225,7 +225,17 @@ const $=id=>document.getElementById(id);
 const TEST=location.hash==='#selftest';
 /* ---------- audio ---------- */
 let AC=null;
-function ensureAudio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}}
+function ensureAudio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();loadSfx()}catch(e){}}}
+// sampled fight sounds (Deadly Kombat free library). Gore, bone-break and blade sounds are left out; everything passes a soft low-pass so hits thump rather than crunch
+const SFXB={wP:['punch_short_whoosh_16','punch_short_whoosh_30','punch_long_whoosh_21','punch_long_whoosh_30'],wK:['kick_short_whoosh_12','kick_short_whoosh_23','kick_long_whoosh_19'],
+ fS:['face_hit_small_01','face_hit_small_13','face_hit_small_23','face_hit_small_78'],fL:['face_hit_large_20','face_hit_large_29','face_hit_large_78'],bS:['body_hit_small_11','body_hit_small_20','body_hit_small_23','body_hit_small_79'],bL:['body_hit_large_32','body_hit_large_44','body_hit_large_76'],
+ ko:['face_hit_finisher_19','face_hit_finisher_40','face_hit_finisher_61','face_hit_finisher_73','body_hit_finisher_23','body_hit_finisher_27','body_hit_finisher_52'],blS:['block_small_69','block_small_73'],blM:['block_medium_09','block_medium_25'],blL:['block_large_59','block_large_71'],
+ metal:['metal_punch_06'],metalKO:['metal_punch_finisher_07'],fire:['fire_punch_02'],fireKO:['fire_punch_finisher_06'],roll:['somersault_01','somersault_10']};
+const SFX={};let sfxBus=null;
+function loadSfx(){if(!AC||sfxBus||TEST)return;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6500;const g=AC.createGain();g.gain.value=.8;lp.connect(g);g.connect(AC.destination);sfxBus=lp;
+ for(const [k,list] of Object.entries(SFXB))SFX[k]=[],list.forEach(n=>fetch('sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>SFX[k].push(buf)).catch(()=>{}))}
+function sfx(k,vol=1,rate=1){if(!AC||TEST||!sfxBus)return false;const L=SFX[k];if(!L||!L.length)return false;const src=AC.createBufferSource();src.buffer=L[Math.random()*L.length|0];src.playbackRate.value=rate*(.95+Math.random()*.1);
+ const g=AC.createGain();g.gain.value=vol;src.connect(g);g.connect(sfxBus);src.start();return true}
 function snd(k){if(!AC||TEST)return;try{const S={hit:[200,60,.12,'square',.2],heavy:[140,40,.2,'square',.25],thud:[95,32,.22,'sine',.35],servo:[380,820,.08,'sawtooth',.035],step:[150,70,.05,'sine',.05],stepH:[90,40,.08,'triangle',.07],block:[700,520,.06,'triangle',.15],whiff:[320,180,.05,'sine',.08],ko:[160,30,.8,'sawtooth',.25],sup:[180,1400,.5,'sawtooth',.18],sel:[700,950,.05,'square',.1],proj:[900,300,.18,'triangle',.15],brk:[500,900,.12,'square',.15]}[k];if(!S)return;
  const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=S[3];o.connect(g);g.connect(AC.destination);o.frequency.setValueAtTime(S[0],t);o.frequency.exponentialRampToValueAtTime(S[1],t+S[2]);g.gain.setValueAtTime(S[4],t);g.gain.exponentialRampToValueAtTime(.001,t+S[2]);o.start(t);o.stop(t+S[2]+.03)}catch(e){}}
 addEventListener('pointerdown',ensureAudio);
@@ -511,7 +521,7 @@ class F{
      this.vx*=-.25;this.vz*=-.25}
     if(this.y<=0&&this.vy<0){this.y=0;this.vx=this.vz=0;if(this.ko)this.st='ko';else{this.st='down';this.t=38}shakeIt(4);dustUp(this.x,this.z);snd('thud')}break;
    case'down':this.t--;
-    if((c.pr.LP||c.pr.RP)&&this.t>20&&!this.ko){this.st='roll';this.t=18;this.inv=20;this.ssDir=c.y<0?1:c.y>0?-1:(Math.random()<.5?1:-1);this.combo=0;this.cdmg=0;this.splatted=false;break}
+    if((c.pr.LP||c.pr.RP)&&this.t>20&&!this.ko){this.st='roll';this.t=18;this.inv=20;this.ssDir=c.y<0?1:c.y>0?-1:(Math.random()<.5?1:-1);this.combo=0;this.cdmg=0;this.splatted=false;sfx('roll',.5,1.3);break}
     if((c.pr.LK||c.pr.RK)&&this.t<32&&!this.ko){this.splatted=false;this.combo=0;this.cdmg=0;this.faceTo(op);this.inv=6;this.start('gk');break}
     if(this.t<=0){this.st='getup';this.t=24;this.inv=24;this.guAng=this.faceDown?1.5:-1.5;this.combo=0;this.cdmg=0;this.splatted=false;this.faceDown=false}break;
    case'roll':this.t--;this.side3(op,this.ssDir*.05);if(this.t<=0)this.st='idle';break;
@@ -581,7 +591,7 @@ class F{
   let id=pre+B;if(id==='db3')id='db4';if(!MV[id])id=MV[B]?B:'1';
   this.start(id);return true}
  enterGL(){this.st='gl';this.t=0;this.mv=null;this.guard='none';spark({x:this.x,y:1.1,z:this.z},this.ch.col.core,10)}
- attack(op,c){
+ attack(op,c){if(this.mv&&!this.mv.sup&&this.t===Math.max(1,this.mv.s-4))sfx(/[34]$/.test(this.mid)?'wK':'wP',this.mv.dmg>13?.55:.4);
   const m=this.mv;this.t++;
   if(this.t<=3&&!this.cancel&&PAIRABLE.has(this.mid)){const b=c.b,d=this.inDir();if(b.LP&&b.LK){this.start('thr13');this.t=1}else if(b.RP&&b.RK){this.start('thr24');this.t=1}else if(b.LK&&b.RK){if(d===4||d===1||d===7){this.start('fw');this.t=1}else{this.enterGL();return}}else if(b.LP&&b.RP&&d===6){this.start('fp');this.t=1}else if(b.RP&&b.LK&&this.heatGo()){this.t=1}}
   const mm=this.mv;
@@ -675,7 +685,7 @@ function hitTest(att,def,m){
  if(def.fwOn){att.st='hit';att.hitMo=null;att.t=34;att.vx=-fx*.04;att.vz=-fz*.04;att.mv=null;msg(def.ch.names.fw.toUpperCase()+'!','#19d3ff',44,40);spark(hp,'#19d3ff',16);snd('brk');G.hitstop=8;return true}
  const g=guardOf(def),canBlock=['idle','walk','crouch','block','swalk'].includes(def.st);
  const blocked=canBlock&&((m.lvl!=='l'&&g==='stand')||(m.lvl==='l'&&g==='low'));
- if(blocked&&!m.sup){def.st='block';def.guard=g;def.t=m.bs||12;def.vx=fx*(m.bp||5)*U;def.vz=fz*(m.bp||5)*U;spark(hp,'#9fe8ff',8);hitFx(hp,'#7fd8ff',.45);snd('block');G.hitstop=4;if(att.heatT>0&&def.hp>2){def.hp-=Math.max(1,Math.round(m.dmg*.12));def.rhp=(def.rhp||0)}att.meter=Math.min(7,att.meter+.08);return true}
+ if(blocked&&!m.sup){def.st='block';def.guard=g;def.t=m.bs||12;def.vx=fx*(m.bp||5)*U;def.vz=fz*(m.bp||5)*U;spark(hp,'#9fe8ff',8);hitFx(hp,'#7fd8ff',.45);if(!sfx(m.dmg>15?'blL':m.dmg>10?'blM':'blS',.7))snd('block');G.hitstop=4;if(att.heatT>0&&def.hp>2){def.hp-=Math.max(1,Math.round(m.dmg*.12));def.rhp=(def.rhp||0)}att.meter=Math.min(7,att.meter+.08);return true}
  if(m.sup){att.st='super';att.t=0;def.st='locked';def.mv=null;G.hitstop=10;msg('OVERCLOCK!','#b6ff2e',60,60);return true}
  const counter=def.st==='attack'&&def.mv&&def.t<=def.mv.s;
  const scale=def.combo>0?Math.max(.3,1-.12*def.combo):1;
@@ -700,7 +710,7 @@ function hitTest(att,def,m){
  if(counter){msg('COUNTER HIT','#fff36b',34,40);G.flash=Math.max(G.flash,5)}
  if(m.volt){spark(hp,'#19d3ff',24);spark(hp,'#b6ff2e',16);msg('VOLTAGE!','#19d3ff',40,34)}
  hitFx(hp,m.volt?'#19d3ff':counter?'#fff36b':dmg>13?'#ffb13d':'#ffffff',(dmg>13||counter?1.15:.75)*(m.volt?1.3:1));
- G.hitstop=dmg>13?9:6;shakeIt(dmg>13?8:4);spark(hp,dmg>13?'#fff36b':'#ffffff',dmg>13?18:11);snd(dmg>13?'heavy':'hit');
+ G.hitstop=dmg>13?9:6;shakeIt(dmg>13?8:4);spark(hp,dmg>13?'#fff36b':'#ffffff',dmg>13?18:11);{const big=dmg>13||counter,face=m.lvl==='h',metal=att.key==='warden'&&Math.random()<.5;if(!(metal?sfx('metal',.8):sfx(face?(big?'fL':'fS'):(big?'bL':'bS'),big?.9:.75)))snd(big?'heavy':'hit')}
  return true}
 
 /* ---------- CPU ---------- */
@@ -813,7 +823,7 @@ function step(){
    G.rw=w;if(w)w.wins++;const fin=G.p.some(f=>f.wins>=2);
    if(G.timer<=0){msg('TIME','#ff3d8b',110,100);say('Time!')}
    else{G.koF=a.ko?a:b;G.slowmo=fin?150:96;G.flash=12;shakeIt(16);msg('K.O.','#ff3d8b',120,110);say('K.O.!')}
-   snd('ko')}}
+   if(!(G.koF&&sfx(G.koF.key==='warden'?'metalKO':G.p.find(f=>f!==G.koF).heatT>0?'fireKO':'ko',.6,.92)))snd('ko')}}
  if(G.phase==='ko'){G.pt++;
   if(G.pt===70&&G.rw){if(G.rw.hp>=G.rw.ch.hp){msg('PERFECT','#ffd23a',90,80);say('Perfect!')}else if(G.rw.hp<G.rw.ch.hp*.12){msg('GREAT!','#ffd23a',90,80);say('Great!')}}
   if(G.pt===80&&G.rw&&G.rw.can()){G.rw.st='win';G.rw.t=0}if(G.rw&&G.rw.st==='win')G.rw.t++;
