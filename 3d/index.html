@@ -321,16 +321,17 @@ const WARDEN_MV={'1':{n:'Servo Jab'},'2':{n:'Piston Straight'},'11':{n:'Servo Ja
  'df2':{n:'Hydraulic Uppercut'},'db4':{n:'Floor Sweep'},'df1':{n:'Taser Poke',hs:26},
  'f2':{n:'Hammer Arm',s:20,a:4,r:26,dmg:22,lvl:'m',hb:[15,115,80,170],kd:1,kb:4,bs:14,bp:8,pose:'hammer',pre:'hammerUp',mo:null,lunge:12},
  'b1':{n:'Shield Bash',s:16,a:6,r:24,dmg:14,lvl:'m',hb:[0,100,60,150],armor:1,lunge:28,kb:10,hs:20,hp:14,bs:14,bp:16,pose:'shoulder',mo:null,next:null},
- 'ff2':{n:'Jet Ram',armor:1}};
+ 'ff2':{n:'Jet Ram'}};
 const PAIRABLE=new Set(['1','2','3','4','f1','f2','f3','f4','b1','b2','b3','b4','d1','d2','d3','d4','df1','df3','df4','db4']);
 const CH={
  hakan:{name:'HAKAN',hp:180,walk:3.3,back:2.7,sc:1,dm:1,L:{th:45,sh:46,t:56,ua:30,fa:27,hr:12},
   col:{skin:'#f1c7a6',skinD:'#c98d6a',pants:'#2a2733',shoe:'#ff3d8b',suit:'#2b2240',vest:'#19b8ff',trim:'#ff3d8b',core:'#b6ff2e',hair:'#d6a55c',hairD:'#9c7340',hat:'#8e959d',glove:'#1d1626',tape:'#f4f1e8',eye:'#19d3ff'},
   names:{qcf1:'Byte Bite',fw:'Firewall',sync:'Spine Sync',rew:'Ctrl+Z',over:'NL-7 Overclock',t13:'Byte Suplex',t24:'Data Toss',tb:'Hard Reset'}},
- warden:{name:'WARDEN-9',hp:200,walk:2.7,back:2.3,sc:1.12,dm:1.12,L:{th:46,sh:48,t:60,ua:32,fa:30,hr:14},
+ warden:{name:'WARDEN-9',hp:185,walk:2.7,back:2.3,sc:1.12,dm:1.0,L:{th:46,sh:48,t:60,ua:32,fa:30,hr:14},
   col:{skin:'#aab6c4',skinD:'#6b7889',pants:'#3a4250',shoe:'#22262e',suit:'#4a5262',vest:'#e8edf2',trim:'#ff4a3d',core:'#ff4a3d',hair:null,hat:'#c9d2dc',glove:'#2b2f38',tape:'#ff4a3d',eye:'#ff4a3d'},
   names:{qcf1:'Laser Ping',fw:'Barrier',sync:'Lockdown',rew:'Reboot',over:'Overload Slam',t13:'Compactor',t24:'Eject',tb:'Shutdown'}}
 };
+for(const k in CH)CH[k].gs=CH[k].gs||1;CH.warden.gs=1.04;
 const LIST=[['#','Strings'],['1','Jab','1'],['11','Double jab','1, 1'],['112','Jab, jab, cross (knockdown on counter hit)','1, 1, 2'],['12','One-two','1, 2'],['121','One-two, hook (hold → for Glitch Stance)','1, 2, 1'],['124','Patch Kick (knockdown)','1, 2, 4'],['2','Straight','2'],['21','Straight, hook','2, 1'],['214','Straight, hook, low kick','2, 1, 4'],['23','Straight, mid kick','2, 3'],['3','Mid kick','3'],['34','Mid kick, high roundhouse','3, 4'],['4','High kick','4'],['44','Twin roundhouse (knockdown)','4, 4'],
  ['#','Forward and back'],['f1','Spark Elbow','→ + 1'],['f12','Spark Elbow, uppercut (launcher)','→ + 1, 2'],['f2','Overhand (hold → for Glitch Stance)','→ + 2'],['f3','Front kick','→ + 3'],['f4','Axe Kick (knockdown)','→ + 4'],['fp','Lunge Punch (big push, great for wall splats)','→ + 1 + 2'],['#','Heat (once per round)'],['hb','Heat Burst: armored push, starts Heat for 10 s (+10% damage, chip damage on block)','2 + 3'],['hs','Heat Smash: armored finisher, uses up remaining Heat','2 + 3 during Heat'],['b1','Backfist (hold → for Glitch Stance)','← + 1'],['b2','Body Blow','← + 2'],['b21','Body blow, uppercut','← + 2, 1'],['b3','Push Kick (knockdown)','← + 3'],['b4','Spinning Heel (knockdown)','← + 4'],
  ['#','Down and diagonal'],['d1','Low jab','↓ + 1'],['d2','Gut punch','↓ + 2'],['d3','Shin kick','↓ + 3'],['d4','Low roundhouse','↓ + 4'],['db4','Sweep (knockdown)','↙ + 4'],['df1','Body jab','↘ + 1'],['df12','Body jab, straight','↘ + 1, 2'],['df2','Launcher (start a juggle!)','↘ + 2'],['df3','Knee','↘ + 3'],['df4','Rising Kick','↘ + 4'],['uf4','Jumping Knee (launcher)','↗ + 4'],['jk','Jump kick','↗ or ↖, then 3 or 4'],
@@ -370,8 +371,8 @@ class F{
  faceTo(op){this.yaw=Math.atan2(op.x-this.x,op.z-this.z)}
  dist(op){return Math.hypot(op.x-this.x,op.z-this.z)}
  fwd(v){this.x+=this.fx*v;this.z+=this.fz*v}
- hurtR(){return .26*this.ch.sc}
- hurtY(){if(this.inv>0||this.st==='getup'||this.st==='thrown'||this.st==='locked'||this.st==='crumple')return null;const s=this.ch.sc;
+ hurtR(){return .26*this.ch.gs}
+ hurtY(){if(this.inv>0||this.st==='getup'||this.st==='thrown'||this.st==='locked'||this.st==='crumple')return null;const s=this.ch.gs;
   if(this.st==='air'||this.st==='jump')return[this.y+.1,this.y+.9];
   if(this.st==='splat')return[this.y,this.y+1.6*s];
   if(this.st==='down')return[0,.28];
@@ -495,7 +496,7 @@ class F{
    if(m.toSt==='gl'&&d===6){this.enterGL();return}
    this.st=m.crouch&&c.y>0?'crouch':'idle';if(m.crouch&&c.y<=0)this.wsT=10}}
  tryThrow(op){const dx=this.dist(op),dir=Math.atan2(op.x-this.x,op.z-this.z),ang=Math.abs(angDiff(dir,this.yaw));
-  if(dx<1.1*this.ch.sc&&ang<.75&&op.grounded&&!op.crouching()&&op.inv<=0&&(op.st!=='attack'||op.t<=3)){
+  if(dx<1.1*this.ch.gs&&ang<.75&&op.grounded&&!op.crouching()&&op.inv<=0&&(op.st!=='attack'||op.t<=3)){
    const back=Math.abs(angDiff(op.yaw,dir))<1.2;
    this.thrKind=back?'b':this.mv.thr;this.st='throwing';this.t=0;this.thrPose='grab';op.st='thrown';op.t=0;op.mv=null;op.jk=null;op.thrKind=this.thrKind;op.tAng=0;op.faceDown=false;
    op.yaw=back?this.yaw:this.yaw+Math.PI;snd('whiff');spark({x:(this.x+op.x)/2,y:1.2,z:(this.z+op.z)/2},'#fff',8)}else snd('whiff')}
@@ -553,9 +554,9 @@ function applyDmg(att,def,dmg,combo){def.hp=Math.max(0,def.hp-dmg);
  if(att.rhp>0&&att.hp>0){const g=Math.min(att.rhp,dmg*.6);att.hp=Math.min(att.ch.hp,Math.round(att.hp+g));att.rhp=Math.max(0,att.rhp-g)}if(combo){def.combo++;def.cdmg+=dmg}att.meter=Math.min(7,att.meter+dmg/18);def.meter=Math.min(7,def.meter+dmg/32);if(def.hp<=0)def.ko=true}
 function guardOf(f){if(f.st==='block')return f.guard;const d=f.inDir();if(d<=3)return'low';if(d===6||d===9)return'none';return'stand'}
 function hitTest(att,def,m){
- const s=att.ch.sc,fx=Math.sin(att.atkYaw),fz=Math.cos(att.atkYaw),dx=def.x-att.x,dz=def.z-att.z;
+ const s=att.ch.gs,fx=Math.sin(att.atkYaw),fz=Math.cos(att.atkYaw),dx=def.x-att.x,dz=def.z-att.z;
  const fw=dx*fx+dz*fz,lat=Math.abs(dx*fz-dz*fx),R=def.hurtR();
- const x0=m.hb[0]*U*s,x1=m.hb[1]*U*s,y0=m.hb[2]*U*s+att.y,y1=m.hb[3]*U*s+att.y;
+ const rs=1+(s-1)*.3,x0=m.hb[0]*U*rs,x1=m.hb[1]*U*rs,y0=m.hb[2]*U*s+att.y,y1=m.hb[3]*U*s+att.y;
  const hy=def.hurtY();
  const inReach=fw+R>x0&&fw-R<x1&&lat<R+.2;
  if(!inReach||!hy||!(y0<hy[1]&&y1>hy[0])){
@@ -671,7 +672,7 @@ function step(){
  for(const f of order){const op=f===a?b:a;if(f.slowT>0){f.slowT--;if(G.frame%2)continue}
   if(G.phase==='fight'||['air','attack','super','throwing','splat'].includes(f.st))f.update(op);else{f.dhp=f.dhp>f.hp?f.dhp-.6:f.hp;if(f.st==='hit'||f.st==='block'){f.t--;if(f.t<=0)f.st='idle'}}}
  projectiles();
- const dx=b.x-a.x,dz=b.z-a.z,dd=Math.hypot(dx,dz)||.001,min=.68*(a.ch.sc+b.ch.sc)/2;
+ const dx=b.x-a.x,dz=b.z-a.z,dd=Math.hypot(dx,dz)||.001,min=.68*(a.ch.gs+b.ch.gs)/2;
  if(dd<min&&!['thrown','locked'].includes(a.st)&&!['thrown','locked'].includes(b.st)&&Math.abs(a.y-b.y)<.9){const push=(min-dd)/2;a.x-=dx/dd*push;a.z-=dz/dd*push;b.x+=dx/dd*push;b.z+=dz/dd*push}
  for(const f of G.p){f.x=clamp(f.x,-ARENA,ARENA);f.z=clamp(f.z,-ARENA,ARENA)}
  for(const f of G.p)f.pose();
