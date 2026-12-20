@@ -240,6 +240,7 @@ const P={
 P.hammerUp={t:-8,bua:178,bfa:215,fua:60,ffa:165,bth:-14,bsh:-6,fth:22,fsh:6,hy:8,tw:.1};
 P.hammer={t:24,bua:62,bfa:58,fua:40,ffa:150,bth:-24,bsh:-8,fth:32,fsh:8,hy:28,tw:.4};
 P.shoulder={t:26,bua:35,bfa:160,fua:25,ffa:165,bth:-30,bsh:-12,fth:42,fsh:12,hy:-45,tw:-.25};
+P.lie={t:-4,bua:25,bfa:55,fua:35,ffa:70,bth:-4,bsh:-8,fth:30,fsh:-45};
 P.hitLow={t:16,bua:30,bfa:120,fua:40,ffa:130,bth:-8,bsh:-40,fth:44,fsh:-22,lean:.12};
 P.fch={t:4,bua:35,bfa:150,fua:55,ffa:165,bth:-12,bsh:-6,fth:82,fsh:-12};
 P.lrhc={t:2,bua:55,bfa:165,fua:45,ffa:150,bth:-6,bsh:-8,fth:30,fsh:-65,tw:.35,lean:.2,hy:-35,fab:45};
@@ -410,7 +411,7 @@ class F{
    case'down':this.t--;
     if((c.pr.LP||c.pr.RP)&&this.t>20&&!this.ko){this.st='roll';this.t=18;this.inv=20;this.ssDir=c.y<0?1:c.y>0?-1:(Math.random()<.5?1:-1);this.combo=0;this.cdmg=0;this.splatted=false;break}
     if((c.pr.LK||c.pr.RK)&&this.t<32&&!this.ko){this.splatted=false;this.combo=0;this.cdmg=0;this.faceTo(op);this.inv=6;this.start('gk');break}
-    if(this.t<=0){this.st='getup';this.t=18;this.inv=18;this.combo=0;this.cdmg=0;this.splatted=false;this.faceDown=false}break;
+    if(this.t<=0){this.st='getup';this.t=24;this.inv=24;this.guAng=this.faceDown?1.5:-1.5;this.combo=0;this.cdmg=0;this.splatted=false;this.faceDown=false}break;
    case'roll':this.t--;this.side3(op,this.ssDir*.05);if(this.t<=0)this.st='idle';break;
    case'splat':this.t--;this.y=Math.max(0,this.y-.005);if(this.t<=0){this.st='down';this.t=30;this.y=0}break;
    case'getup':this.t--;if(this.t<=0)this.st='idle';break;
@@ -545,7 +546,7 @@ class F{
   if(st==='attack'){const m=this.mv,ap=P[m.pose]||P.idle,t=this.t,base=m.crouch?P.crouch:P.idle;
    const sm=x=>x*x*(3-2*x);if(t<=m.s&&m.pre){const k=t/m.s,pp=P[m.pre];this.dp=mix(this.dp,k<.6?mix(base,pp,sm(k/.6)):mix(pp,ap,sm((k-.6)/.4)),.6)}else if(t<=m.s)this.dp=mix(this.dp,mix(base,ap,sm(m.s?t/m.s:1)),.6);else if(t<=m.s+m.a)this.dp=mix(this.dp,ap,.7);else this.dp=mix(this.dp,mix(ap,base,sm(clamp((t-m.s-m.a)/Math.max(1,m.r*.8),0,1))),.5);return}
   this.fwOn=false;
-  if(st==='crouch'||st==='roll')tgt=P.crouch;else if(st==='block')tgt=this.guard==='low'?P.cblock:P.block;else if(st==='hit'||st==='splat')tgt=P[this.hitPose]||P.hit;else if(st==='jump')tgt=this.jk?P.jk:P.jump;else if(st==='thrown')tgt=P.hit;else if(['air','down','ko','locked'].includes(st))tgt=P.air;else if(st==='throwing')tgt=P[this.thrPose||'grab'];else if(st==='super')tgt=P[this.superPose||'cross'];else if(st==='win')tgt=P.win;else if(st==='dash')tgt=P.cross;else if(st==='gl')tgt=P.glitch;else if(st==='cd')tgt=P.cd;else if(st==='run')tgt=P.run;
+  if(st==='crouch'||st==='roll')tgt=P.crouch;else if(st==='block')tgt=this.guard==='low'?P.cblock:P.block;else if(st==='hit'||st==='splat')tgt=P[this.hitPose]||P.hit;else if(st==='jump')tgt=this.jk?P.jk:P.jump;else if(st==='thrown')tgt=P.hit;else if(st==='down'||st==='ko')tgt=P.lie;else if(st==='getup')tgt=this.t>10?P.crouch:P.idle;else if(['air','locked'].includes(st))tgt=P.air;else if(st==='throwing')tgt=P[this.thrPose||'grab'];else if(st==='super')tgt=P[this.superPose||'cross'];else if(st==='win')tgt=P.win;else if(st==='dash')tgt=P.cross;else if(st==='gl')tgt=P.glitch;else if(st==='cd')tgt=P.cd;else if(st==='run')tgt=P.run;
   if(st==='run'){tgt={...P.run};const s=Math.sin(this.walkT);tgt.fth+=s*40;tgt.bth-=s*40;tgt.fsh+=s*30-20;tgt.bsh-=s*30+20;tgt.fua+=s*40;tgt.bua-=s*40}
   if(st==='gl'){tgt={...P.glitch};const s=Math.sin(this.walkT);tgt.fth+=s*10;tgt.bth-=s*10;tgt.t+=Math.sin(G.frame/9)*3}
   if(st==='walk'||st==='swalk'||st==='ss'){tgt={...P.idle};if(st==='swalk')this.walkT+=.028*13/this.ch.sc}
@@ -1026,9 +1027,9 @@ function levelFeet(f,m,on){m.root.getWorldQuaternion(_rq);
   const lv=_aq.invert().multiply(_rq);L.kn.getWorldPosition(tmpW);const kneeH=tmpW.y-f.y;
   // keep the shoe flat while the leg is near the floor; let it follow the shin (pointed) during high kicks
   const w=clamp(1-(kneeH-.62*m.ch.sc)/(.25*m.ch.sc),0,1);L.an.quaternion.slerp(lv,w*.95)}}
-function floorClamp(f,m){m.root.updateMatrixWorld(true);let mn=1e9;
+function floorClamp(f,m,snap){m.root.updateMatrixWorld(true);let mn=1e9;
  for(const o of [m.lL.toe,m.lL.heel,m.lB.toe,m.lB.heel,m.lL.kn,m.lB.kn,m.hips,m.neck,m.lead.el,m.back.el]){o.getWorldPosition(tmpW);mn=Math.min(mn,tmpW.y)}
- const gap=.04*m.ch.sc;if(mn<gap)m.tilt.position.y+=(gap-mn)/m.ch.sc}
+ const gap=.04*m.ch.sc;if(mn<gap||snap)m.tilt.position.y+=(gap-mn)/m.ch.sc}
 function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
  m.root.position.set(f.x,f.y,f.z);m.root.rotation.y=f.yaw+(f.spinA||0);
  const tt=p.t*DEG,tw=p.tw;m.torso.rotation.z=p.lean*.6;
@@ -1053,6 +1054,7 @@ function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
  else if(lying){let ang=-1.0;if(f.st==='down'||f.st==='ko')ang=f.faceDown?1.5:-1.5;else if(f.st==='air')ang=clamp(-.7+f.vy*-8,-1.6,-.3);else if(f.st==='thrown')ang=-.5;
   m.tilt.position.y=f.st==='down'||f.st==='ko'?.2:.9;m.body.position.y=f.st==='down'||f.st==='ko'?-.05:-.9;m.tilt.rotation.x=ang;floorClamp(f,m)}
  else if(f.st==='crumple'){m.hips.position.y=.95*moH(f.moT);floorClamp(f,m)}
+ else if(f.st==='getup'&&f.t>4){const k=clamp(1-(f.t-4)/20,0,1),e=k*k*(3-2*k);m.tilt.position.y=lerp(.2,.9,e);m.body.position.y=lerp(-.05,-.9,e);m.tilt.rotation.x=lerp(f.guAng||-1.5,0,e);floorClamp(f,m,1)}
  else{if(f.st==='roll'){m.tilt.rotation.z=Math.sin(f.t/18*Math.PI)*f.ssDir*-.6}
   m.root.updateMatrixWorld(true);levelFeet(f,m,1);m.root.updateMatrixWorld(true);
   let mn=1e9;for(const L of [m.lL,m.lB])for(const o of [L.toe,L.heel]){o.getWorldPosition(tmpW);mn=Math.min(mn,tmpW.y)}
