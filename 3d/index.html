@@ -67,6 +67,7 @@ th{font-size:13px;color:#5b4a6e}
  <div class="menu">
   <button data-act="cpu">Versus CPU</button>
   <button data-act="diff" id="diffbtn">CPU level: Normal</button>
+  <button data-act="stage" id="stagebtn">Stage: Random</button>
   <button data-act="vs">2 players</button>
   <button data-act="watch">CPU vs CPU (watch)</button>
   <button data-act="train">Training</button>
@@ -356,6 +357,7 @@ $('movetable').querySelector('tbody').insertAdjacentHTML('beforeend','<tr><td>Si
 const U=.01;
 const W=1280,H=720,ARENA=6.2;
 const G={mode:'menu',mode2p:false,train:false,diff:1,round:1,timer:0,phase:'intro',pt:0,p:[],proj:[],parts:[],msgs:[],hitstop:0,shake:0,freeze:0,fx:[],flash:0,slowmo:0,koF:null,introLen:100,frame:0,dummy:0,winner:null,away:{x:0,z:-1}};
+const STAGE_N=['Warehouse','Neon Rooftop','Random'];
 const DIFF=[['Easy',.25],['Normal',.55],['Hard',.85]];
 const lerp=(a,b,t)=>a+(b-a)*t;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -660,7 +662,7 @@ function startMatch(mode){
  b.ctl=mode==='vs'?new Ctl(srcP2):new CPU(b,a,G.train?0:DIFF[G.diff][1]);
  if(TEST)a.ctl=new CPU(a,b,.6);
  if(G.watch)a.ctl=new CPU(a,b,DIFF[G.diff][1]);
- if(R3)R3.setup();
+ if(R3){R3.setup();G.stageNow=G.stageSel===2?(G.stageNow==null?Math.random()*2|0:1-G.stageNow):G.stageSel;const sq=new URLSearchParams(location.search).get('stage');if(sq!==null)G.stageNow=+sq;R3.setStage(G.stageNow)}
  if(!TEST&&!G.train&&!location.hash.startsWith('#shot')){G.mode='vs';G.vsT=170;showOv('vs');const v=$('vs');v.classList.remove('go');void v.offsetWidth;v.classList.add('go');say('Hakan. Versus. Warden Nine.');return}
  beginFight()}
 function beginFight(){G.mode='fight';showOv(null);startRound()}
@@ -734,7 +736,7 @@ function initR3(){
  const cam=new THREE.PerspectiveCamera(36,16/9,.1,80);cam.position.set(0,1.4,5);
  const camT=new THREE.Vector3(0,1,0),camP=new THREE.Vector3(0,1.4,5),camTs=new THREE.Vector3(0,1,0);
  {const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.4}
- scene.add(new THREE.HemisphereLight('#ffe2b8','#3a2010',.7));
+ const hemi=new THREE.HemisphereLight('#ffe2b8','#3a2010',.7);scene.add(hemi);
  const sun=new THREE.DirectionalLight('#ffc977',2.4);sun.position.set(-6,9,-5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
  Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:30});sun.shadow.bias=-.0004;scene.add(sun);
  const rim=new THREE.DirectionalLight('#7fdcff',1.3);rim.position.set(6,4,6);scene.add(rim);
@@ -742,6 +744,7 @@ function initR3(){
  const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
  const floorTex=tex(1024,1024,(c,w,h)=>{for(let y=0;y<h;y+=64){for(let x=-((y/64)%2)*128;x<w;x+=256){const l=40+Math.random()*25;c.fillStyle=`hsl(28,45%,${l*.5}%)`;c.fillRect(x,y,256,64);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(x,y,256,3);c.fillRect(x,y,3,64);for(let k=0;k<6;k++){c.fillStyle=`rgba(0,0,0,${Math.random()*.12})`;c.fillRect(x,y+8+k*9,256,2)}}}});
  floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping;floorTex.repeat.set(4,4);
+ const _s0=scene.children.length;
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({map:floorTex,roughness:.55,metalness:.08}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
  const wallTex=tex(512,512,(c,w,h)=>{c.fillStyle='#3a2416';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=32)for(let x=-((y/32)%2)*32;x<w;x+=64){c.fillStyle=`hsl(18,35%,${14+Math.random()*8}%)`;c.fillRect(x+2,y+2,60,28)}});
  wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping;wallTex.repeat.set(5,2);
@@ -757,6 +760,7 @@ function initR3(){
   scene.add(g)}
  const crateMat=new THREE.MeshStandardMaterial({color:'#6b4a2c',roughness:.85});
  [[-7.5,-7.8,1.2],[-6.4,-8.2,.9],[7.6,7.4,1.3],[8,-7,1],[-8,6.8,1.1],[-7.9,-6.6,.8]].forEach(([x,z,s])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(s,s,s),crateMat);b.position.set(x,s/2,z);b.rotation.y=Math.random();b.castShadow=b.receiveShadow=true;scene.add(b)});
+ const _s1=scene.children.length;
  // arena barriers (walls you can splat on)
  const stripeTex=tex(256,64,(c,w,h)=>{c.fillStyle='#26262b';c.fillRect(0,0,w,h);c.fillStyle='#f2b01e';for(let x=-64;x<w+64;x+=48){c.beginPath();c.moveTo(x,h);c.lineTo(x+24,h);c.lineTo(x+48,0);c.lineTo(x+24,0);c.fill()}c.fillStyle='rgba(0,0,0,.4)';c.fillRect(0,0,w,8);c.fillRect(0,h-8,w,8)});
  stripeTex.wrapS=THREE.RepeatWrapping;stripeTex.repeat.set(12,1);
@@ -769,6 +773,7 @@ function initR3(){
   walls.push({mat,sm,nx,nz,o:1,segs})}
  // wall-break debris
  const DBN=60,debM=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.12,.1),new THREE.MeshStandardMaterial({color:'#b89150',roughness:.8}),DBN);debM.castShadow=true;debM.count=0;scene.add(debM);const deb=[];const _dm=new THREE.Object3D();
+ const _s2=scene.children.length;
  // hanging lamps
  const lampMat=new THREE.MeshStandardMaterial({color:'#20252b',metalness:.6,roughness:.5,side:THREE.DoubleSide});
  for(const [x,z] of [[-3.2,-3.2],[3.2,-3.2],[-3.2,3.2],[3.2,3.2]]){const g=new THREE.Group();g.position.set(x,6.2,z);
@@ -785,6 +790,7 @@ function initR3(){
  [[0,-9.85,0],[0,9.85,Math.PI]].forEach(([x,z,r])=>{const s=new THREE.Mesh(new THREE.PlaneGeometry(7,1.75),signM);s.position.set(x,6.7,z);s.rotation.y=r;scene.add(s)});
  const sign2T=tex(512,256,(c,w,h)=>{c.font='bold 120px Impact, sans-serif';c.textAlign='center';c.textBaseline='middle';c.shadowColor='#b6ff2e';c.shadowBlur=30;c.strokeStyle='#b6ff2e';c.lineWidth=10;c.strokeText('NL-7',w/2,h/2);c.fillStyle='#f2ffd8';c.fillText('NL-7',w/2,h/2)});
  [[-9.85,Math.PI/2],[9.85,-Math.PI/2]].forEach(([x,r])=>{const s=new THREE.Mesh(new THREE.PlaneGeometry(3,1.5),new THREE.MeshBasicMaterial({map:sign2T,transparent:true,fog:false,depthWrite:false}));s.position.set(x,6.6,0);s.rotation.y=r;scene.add(s)});
+ const _s3=scene.children.length;const stA=[...scene.children.slice(_s0,_s1),...scene.children.slice(_s2,_s3)];
  // floor logo
  const decT=tex(1024,1024,(c,w,h)=>{c.translate(w/2,h/2);c.strokeStyle='rgba(255,61,139,.95)';c.lineWidth=20;c.beginPath();c.arc(0,0,450,0,7);c.stroke();c.lineWidth=6;c.beginPath();c.arc(0,0,405,0,7);c.stroke();
   for(let i=0;i<7;i++){c.fillStyle='rgba(200,210,220,.9)';c.fillRect(-70,-280+i*80,140,50);c.fillStyle='rgba(182,255,46,.95)';c.fillRect(-110,-268+i*80,26,26);c.fillRect(84,-268+i*80,26,26)}});
@@ -792,6 +798,49 @@ function initR3(){
  // dust
  const DN=400,dg=new THREE.BufferGeometry(),dp=new Float32Array(DN*3);for(let i=0;i<DN;i++){dp[i*3]=(Math.random()-.5)*18;dp[i*3+1]=Math.random()*7;dp[i*3+2]=(Math.random()-.5)*18}
  dg.setAttribute('position',new THREE.BufferAttribute(dp,3));const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:'#ffcf80',size:.035,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(dust);
+ // ---- stage 2: neon rooftop at night ----
+ const stB=new THREE.Group();stB.visible=false;scene.add(stB);
+ {const skyT=tex(512,512,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#04021a');g.addColorStop(.33,'#160c3a');g.addColorStop(.46,'#5a2070');g.addColorStop(.5,'#ff6f8e');g.addColorStop(.53,'#3a1240');g.addColorStop(1,'#0a0412');c.fillStyle=g;c.fillRect(0,0,w,h);
+   for(let i=0;i<320;i++){c.fillStyle=`rgba(255,255,255,${.2+Math.random()*.8})`;const sz=Math.random()<.1?2:1;c.fillRect(Math.random()*w,Math.random()*h*.42,sz,sz)}});
+  stB.add(new THREE.Mesh(new THREE.SphereGeometry(70,32,16),new THREE.MeshBasicMaterial({map:skyT,side:THREE.BackSide,fog:false})));
+  const moon=new THREE.Mesh(new THREE.CircleGeometry(2.2,32),new THREE.MeshBasicMaterial({color:'#fff4dc',fog:false}));moon.position.set(-22,26,-52);moon.lookAt(0,0,0);stB.add(moon);
+  const winC=document.createElement('canvas');winC.width=128;winC.height=256;{const c=winC.getContext('2d');c.fillStyle='#0a0c1a';c.fillRect(0,0,128,256);for(let y=4;y<256;y+=10)for(let x=4;x<128;x+=10)if(Math.random()<.42){c.fillStyle=['#ffd88a','#7fdcff','#ff8ad0','#fff2c4','#b6ff2e'][Math.random()*5|0];c.globalAlpha=.45+Math.random()*.55;c.fillRect(x,y,5,6)}c.globalAlpha=1}
+  for(let i=0;i<52;i++){const a=i/52*Math.PI*2+Math.random()*.08,r=17+Math.random()*24,w=3+Math.random()*5,h=8+Math.random()*30,d=3+Math.random()*5;
+   const t=new THREE.CanvasTexture(winC);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(Math.max(1,Math.round(w/3)),Math.max(1,Math.round(h/5)));t.offset.set(Math.random(),Math.random());
+   const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({map:t}));b.position.set(Math.sin(a)*r,h/2-14,Math.cos(a)*r);b.rotation.y=a;stB.add(b);
+   if(Math.random()<.3){const bl=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),new THREE.MeshBasicMaterial({color:'#ff2a3a',fog:false}));bl.position.set(b.position.x,h-14+.3,b.position.z);bl.userData.blink=Math.random()*6;stB.add(bl)}}
+  const roofT=tex(1024,1024,(c,w,h)=>{c.fillStyle='#2e3040';c.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const l=Math.random()*40|0;c.fillStyle=`rgba(${l},${l},${l+20},.25)`;c.fillRect(Math.random()*w,Math.random()*h,3,3)}
+   c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=4;for(let x=0;x<=w;x+=128){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.beginPath();c.moveTo(0,x);c.lineTo(w,x);c.stroke()}
+   for(let i=0;i<9;i++){const g=c.createRadialGradient(0,0,0,0,0,90);g.addColorStop(0,'rgba(120,140,200,.35)');g.addColorStop(1,'rgba(120,140,200,0)');c.save();c.translate(Math.random()*w,Math.random()*h);c.scale(1+Math.random(),.6+Math.random()*.4);c.fillStyle=g;c.beginPath();c.arc(0,0,90,0,7);c.fill();c.restore()}});
+  roofT.wrapS=roofT.wrapT=THREE.RepeatWrapping;roofT.repeat.set(4,4);
+  const roof=new THREE.Mesh(new THREE.PlaneGeometry(26,26),new THREE.MeshStandardMaterial({map:roofT,roughness:.28,metalness:.2}));roof.rotation.x=-Math.PI/2;roof.receiveShadow=true;stB.add(roof);
+  const ledgeM=new THREE.MeshStandardMaterial({color:'#4a4c5c',roughness:.8});
+  for(let i=0;i<4;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(26,1.1,.5),ledgeM);const a=i*Math.PI/2;l.position.set(Math.sin(a)*12.8,.55,Math.cos(a)*12.8);l.rotation.y=a;l.receiveShadow=true;stB.add(l)}
+  const acM=new THREE.MeshStandardMaterial({color:'#8b93a6',roughness:.5,metalness:.5}),fanM=new THREE.MeshStandardMaterial({color:'#22252e',roughness:.7});
+  [[-8.6,-8.4,0],[8.4,-8.8,.5],[-8.8,8.2,-.4],[8.9,8.6,.2]].forEach(([x,z,r])=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=r;
+   const box=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.1,1.4),acM);box.position.y=.55;box.castShadow=box.receiveShadow=true;g.add(box);
+   const fan=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.06,20),fanM);fan.position.y=1.12;g.add(fan);stB.add(g)});
+  const tank=new THREE.Group();tank.position.set(10.5,0,-3);const tankM=new THREE.MeshStandardMaterial({color:'#6b4a36',roughness:.9});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,2.6,20),tankM);body.position.y=4.1;body.castShadow=true;tank.add(body);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(1.5,.9,20),tankM);cap.position.y=5.85;tank.add(cap);
+  for(const [lx,lz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.8,6),fanM);leg.position.set(lx*.9,1.4,lz*.9);tank.add(leg)}stB.add(tank);
+  const ant=new THREE.Mesh(new THREE.CylinderGeometry(.04,.08,7,6),fanM);ant.position.set(-10.4,3.5,4.5);stB.add(ant);
+  const antL=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),new THREE.MeshBasicMaterial({color:'#ff2a3a',fog:false}));antL.position.set(-10.4,7.05,4.5);antL.userData.blink=1;stB.add(antL);
+  const frameM=new THREE.MeshStandardMaterial({color:'#1a1c24',metalness:.6,roughness:.4});
+  [[0,-12.4,0],[0,12.4,Math.PI]].forEach(([x,z,r])=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=r;
+   const bd=new THREE.Mesh(new THREE.BoxGeometry(9.4,2.8,.2),frameM);bd.position.y=4.6;g.add(bd);
+   const sg=new THREE.Mesh(new THREE.PlaneGeometry(8.6,2.15),signM);sg.position.set(0,4.6,.12);g.add(sg);
+   for(const px of [-3.6,3.6]){const pole=new THREE.Mesh(new THREE.BoxGeometry(.18,3.4,.18),frameM);pole.position.set(px,1.7,0);g.add(pole)}stB.add(g)});
+  const nlM=new THREE.MeshBasicMaterial({map:sign2T,transparent:true,fog:false,depthWrite:false});
+  [[-12.4,Math.PI/2],[12.4,-Math.PI/2]].forEach(([x,r])=>{const sg=new THREE.Mesh(new THREE.PlaneGeometry(3.6,1.8),nlM);sg.position.set(x,3.2,0);sg.rotation.y=r;stB.add(sg)});
+  const pinkL=new THREE.PointLight('#ff3d8b',6,16,1.6);pinkL.position.set(0,4.2,-10.5);stB.add(pinkL);
+  const cyanL=new THREE.PointLight('#19d3ff',5,16,1.6);cyanL.position.set(0,4.2,10.5);stB.add(cyanL)}
+ const STAGES=[
+  {bg:'#1c1009',fog:'#2a170b',fd:.04,hemi:['#ffe2b8','#3a2010',.7],sun:['#ffc977',2.4],rim:['#7fdcff',1.3],fill:['#ffb070',.6],dust:'#ffcf80',env:.4},
+  {bg:'#0b0720',fog:'#1a1036',fd:.016,hemi:['#8a96ff','#1a0f2a',.55],sun:['#b9c8ff',1.5],rim:['#ff3d8b',1.8],fill:['#19d3ff',.7],dust:'#9fb4ff',env:.3}];
+ const setStage=k=>{const S=STAGES[k]||STAGES[0];stA.forEach(o=>o.visible=k!==1);stB.visible=k===1;scene.background.set(S.bg);scene.fog.color.set(S.fog);scene.fog.density=S.fd;
+  hemi.color.set(S.hemi[0]);hemi.groundColor.set(S.hemi[1]);hemi.intensity=S.hemi[2];sun.color.set(S.sun[0]);sun.intensity=S.sun[1];rim.color.set(S.rim[0]);rim.intensity=S.rim[1];fill.color.set(S.fill[0]);fill.intensity=S.fill[1];
+  scene.environmentIntensity=S.env;if(dust)dust.material.color.set(S.dust);R.stage=k};
  // particles
  const SN=600,sg=new THREE.BufferGeometry(),sp=new Float32Array(SN*3),sc=new Float32Array(SN*3);sg.setAttribute('position',new THREE.BufferAttribute(sp,3));sg.setAttribute('color',new THREE.BufferAttribute(sc,3));
  const sparks=new THREE.Points(sg,new THREE.PointsMaterial({size:.07,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));sparks.frustumCulled=false;scene.add(sparks);
@@ -826,7 +875,8 @@ function initR3(){
    const hit=bw.segs.filter(sg=>sg.w.visible&&Math.hypot(sg.x-x,sg.z-z)<1.3);if(!hit.length)return false;
    for(const sg of hit){sg.w.visible=sg.strip.visible=false;for(let i=0;i<14&&deb.length<DBN;i++)deb.push({x:sg.x+(Math.random()-.5)*.9,y:.1+Math.random()*.8,z:sg.z+(Math.random()-.5)*.25,vx:bw.nx*(.02+Math.random()*.06)+(Math.random()-.5)*.03,vy:.03+Math.random()*.07,vz:bw.nz*(.02+Math.random()*.06)+(Math.random()-.5)*.03,rx:Math.random()*6,ry:Math.random()*6,s:.6+Math.random()*.9,life:400})}return true},
   resetWalls(){for(const w of walls)for(const sg of w.segs)sg.w.visible=sg.strip.visible=true;deb.length=0;debM.count=0},
-  draw(){
+  setStage(k){setStage(k)},
+  draw(){if(stB.visible){const tt=performance.now()/1000;for(const o of stB.children)if(o.userData.blink!=null)o.visible=((tt+o.userData.blink)%1.6)<.8}
    const fight=(G.mode==='fight')&&G.p.length===2;let k=.12;
    if(fight){const [a,b]=G.p;
     for(const f of G.p)poseModel(f);
@@ -1137,6 +1187,7 @@ const DUM=['Stand','Crouch','Block','Fight back'];
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;ensureAudio();snd('sel');act(b.dataset.act)});
 function act(a){
  if(a==='cpu')startMatch('cpu');else if(a==='vs')startMatch('vs');else if(a==='train')startMatch('train');else if(a==='watch')startMatch('watch');
+ else if(a==='stage'){G.stageSel=(G.stageSel+1)%3;$('stagebtn').textContent='Stage: '+STAGE_N[G.stageSel];save('hb_stage',{s:G.stageSel})}
  else if(a==='diff'){G.diff=(G.diff+1)%3;$('diffbtn').textContent='CPU level: '+DIFF[G.diff][0];save('hb_diff',{d:G.diff})}
  else if(a==='moves')pushOv('moves');else if(a==='setup'){pushOv('setup');mapIdx=-1;renderMap()}
  else if(a==='back')popOv();
@@ -1147,7 +1198,7 @@ function act(a){
  else if(a==='dummy'){G.dummy=(G.dummy+1)%4;$('dummybtn').textContent='Dummy: '+DUM[G.dummy];const b=G.p[1];if(G.dummy===3)b.ctl=new CPU(b,G.p[0],.5),G.trainFight=true;else b.ctl instanceof CPU||(b.ctl=new CPU(b,G.p[0],0));G.train=true;if(G.dummy===3){b.ctl.lv=.5;b.ctl.fight=true}}
  else if(a==='mapstart'){mapIdx=0;mapPrev=null;renderMap()}
  else if(a==='mapreset'){padMap={...DEFPAD};save('hb_padmap',padMap);mapIdx=-1;renderMap()}}
-G.diff=load('hb_diff',{d:1}).d;G.voice=load('hb_sound',{on:true}).on;$('musbtn').textContent='Announcer: '+(G.voice?'On':'Off');$('diffbtn').textContent='CPU level: '+DIFF[G.diff][0];
+G.diff=load('hb_diff',{d:1}).d;G.stageSel=load('hb_stage',{s:2}).s;$('stagebtn').textContent='Stage: '+STAGE_N[G.stageSel];G.voice=load('hb_sound',{on:true}).on;$('musbtn').textContent='Announcer: '+(G.voice?'On':'Off');$('diffbtn').textContent='CPU level: '+DIFF[G.diff][0];
 // training "fight back": CPU ignores dummy modes when fight flag set
 const _think=CPU.prototype.think;CPU.prototype.think=function(){if(this.fight){const t=G.train;G.train=false;const r=_think.call(this);G.train=t;return r}return _think.call(this)};
 
