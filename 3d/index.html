@@ -84,6 +84,7 @@ th{font-size:13px;color:#5b4a6e}
  <div class="vsL"></div><div class="vsR"><div class="bot"><div class="visor"></div></div></div>
  <div class="vsN l">HAKAN<small>Digital Acidity</small></div><div class="vsN r">WARDEN-9<small>Security Unit</small></div>
  <div class="vsX">VS</div>
+ <div id="vsStage" style="position:absolute;left:0;right:0;bottom:4%;text-align:center;font:700 clamp(12px,1.8vw,22px) Bungee,Impact,sans-serif;color:#fff;letter-spacing:.12em;text-shadow:0 2px 8px #000"></div>
 </div>
 <div class="ov" id="pause" hidden>
  <h2>Paused</h2>
@@ -669,7 +670,7 @@ function startMatch(mode){
  if(TEST)a.ctl=new CPU(a,b,.6);
  if(G.watch)a.ctl=new CPU(a,b,DIFF[G.diff][1]);
  if(R3){R3.setup();G.stageNow=mode==='arcade'?ARC[G.arc||0].st:G.stageSel===2?(G.stageNow==null?Math.random()*2|0:1-G.stageNow):G.stageSel;const sq=new URLSearchParams(location.search).get('stage');if(sq!==null)G.stageNow=+sq;R3.setStage(G.stageNow)}
- if(!TEST&&!G.train&&!location.hash.startsWith('#shot')){G.mode='vs';G.vsT=170;showOv('vs');const v=$('vs');v.classList.remove('go');void v.offsetWidth;v.classList.add('go');say('Hakan. Versus. Warden Nine.');return}
+ if(!TEST&&!G.train&&!location.hash.startsWith('#shot')){G.mode='vs';G.vsT=170;$('vsStage').textContent=(mode==='arcade'?ARC[G.arc||0].t+' · ':'')+'Stage: '+STAGE_N[G.stageNow||0];showOv('vs');const v=$('vs');v.classList.remove('go');void v.offsetWidth;v.classList.add('go');say('Hakan. Versus. Warden Nine.');return}
  beginFight()}
 function beginFight(){G.mode='fight';showOv(null);startRound()}
 function startRound(){G.p.forEach(f=>f.reset());if(R3&&R3.resetWalls)R3.resetWalls();G.proj.forEach(p=>R3&&R3.dropProj(p));G.proj=[];G.parts=[];G.msgs=[];G.fx=[];G.timer=60*60;G.phase='intro';G.pt=0;G.slowmo=0;G.koF=null;G.flash=0;
