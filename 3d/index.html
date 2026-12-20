@@ -1210,6 +1210,7 @@ function attachSkin(m,src){
  // hide the procedural body, keep effects (firewall, aura, Byte)
  const fx=new Set();for(const o of [m.fw,m.aura,m.byte])if(o)o.traverse(c=>fx.add(c));
  m.root.traverse(o=>{if(o.isMesh&&!fx.has(o)&&!o.isSkinnedMesh)o.visible=false});
+ for(const n of ['LeftHand','RightHand'])if(B[n])B[n].scale.set(1.12,.62,1.12);// curl the open Meshy hands into a fist-like shape
  m.skin={box,mesh,R,B,hipOff,u};
  {m.root.updateMatrixWorld(true);const t=new THREE.Vector3();let mn=1e9;for(const n of ['LeftToeBase','RightToeBase','LeftFoot','RightFoot'])if(B[n]){B[n].getWorldPosition(t);mn=Math.min(mn,t.y-m.root.position.y)}m.skin.toeH=mn;m.skin.feet=['LeftToeBase','RightToeBase','LeftFoot','RightFoot'].map(n=>B[n]).filter(Boolean)}
  if(m.ch.name==='HAKAN')skinSpine(m);
