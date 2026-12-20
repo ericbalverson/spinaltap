@@ -235,7 +235,9 @@ const P={
  cd:{t:40,bua:40,bfa:140,fua:50,ffa:150,bth:46,bsh:-46,fth:80,fsh:-10},
  run:{t:26,bua:-30,bfa:40,fua:70,ffa:150,bth:-30,bsh:-60,fth:60,fsh:10}
 };
-for(const k in P){const p=P[k];if(p.tw===undefined)p.tw=clampN((p.bua-p.fua)/150,-.6,.6)*.75;if(p.lean===undefined)p.lean=0}
+P.rhc={t:2,bua:45,bfa:150,fua:60,ffa:165,bth:30,bsh:-70,fth:-4,fsh:-8,tw:-.5,lean:-.25,hy:50,bab:55,fab:0};
+P.rh={t:4,bua:40,bfa:140,fua:30,ffa:120,bth:24,bsh:14,fth:-6,fsh:-10,tw:-.85,lean:-.5,hy:85,bab:82,fab:0};
+for(const k in P){const p=P[k];for(const q of ['hy','bab','fab'])if(p[q]===undefined)p[q]=0;if(p.tw===undefined)p.tw=clampN((p.bua-p.fua)/150,-.6,.6)*.75;if(p.lean===undefined)p.lean=0}
 function clampN(v,a,b){return Math.max(a,Math.min(b,v))}
 const MV={
  '1':{n:'Jab',s:9,a:3,r:12,dmg:7,lvl:'h',hb:[20,98,118,152],hs:14,hp:3,bs:10,bp:4,pose:'jab',next:{LP:'11',RP:'12'}},
@@ -251,7 +253,7 @@ const MV={
  '3':{n:'Mid kick',s:14,a:4,r:18,dmg:12,lvl:'m',hb:[20,112,68,112],hs:18,hp:6,bs:12,bp:7,pose:'mk',next:{RK:'34'}},
  '34':{n:'Mid kick, high roundhouse',s:13,a:4,r:22,dmg:14,lvl:'h',hb:[25,122,115,168],hs:20,hp:6,bs:14,bp:8,pose:'bk',kdc:1},
  '4':{n:'High kick',s:15,a:4,r:22,dmg:15,lvl:'h',hb:[25,122,118,168],hs:20,hp:6,bs:14,bp:8,pose:'hk',kdc:1,homing:1,next:{RK:'44'}},
- '44':{n:'Twin roundhouse',s:15,a:4,r:26,dmg:16,lvl:'m',hb:[20,118,68,120],kd:1,kb:6,bs:16,bp:9,pose:'bk'},
+ '44':{n:'Twin roundhouse',s:15,a:4,r:26,dmg:16,lvl:'m',hb:[20,118,68,120],kd:1,kb:6,bs:16,bp:9,pose:'rh',pre:'rhc'},
  'f1':{n:'Spark Elbow',s:12,a:3,r:18,dmg:13,lvl:'m',hb:[10,82,85,140],hs:20,hp:6,bs:12,bp:8,pose:'elbow',lunge:25,next:{RP:'f12'}},
  'f12':{n:'Spark Elbow, uppercut',s:13,a:3,r:24,dmg:14,lvl:'m',hb:[15,88,80,175],launch:12,kb:1.4,bs:18,bp:5,pose:'luppr'},
  'f2':{n:'Overhand',s:16,a:4,r:22,dmg:18,lvl:'m',hb:[20,108,90,150],hs:22,hp:8,bs:14,bp:10,pose:'overhand',lunge:35,kdc:1,toSt:'gl'},
@@ -518,7 +520,7 @@ class F{
   this.moWeights();
   const st=this.st;let tgt=P.idle;
   if(st==='attack'){const m=this.mv,ap=P[m.pose]||P.idle,t=this.t,base=m.crouch?P.crouch:P.idle;
-   const sm=x=>x*x*(3-2*x);if(t<=m.s)this.dp=mix(this.dp,mix(base,ap,sm(m.s?t/m.s:1)),.6);else if(t<=m.s+m.a)this.dp=mix(this.dp,ap,.7);else this.dp=mix(this.dp,mix(ap,base,sm(clamp((t-m.s-m.a)/Math.max(1,m.r*.8),0,1))),.5);return}
+   const sm=x=>x*x*(3-2*x);if(t<=m.s&&m.pre){const k=t/m.s,pp=P[m.pre];this.dp=mix(this.dp,k<.6?mix(base,pp,sm(k/.6)):mix(pp,ap,sm((k-.6)/.4)),.6)}else if(t<=m.s)this.dp=mix(this.dp,mix(base,ap,sm(m.s?t/m.s:1)),.6);else if(t<=m.s+m.a)this.dp=mix(this.dp,ap,.7);else this.dp=mix(this.dp,mix(ap,base,sm(clamp((t-m.s-m.a)/Math.max(1,m.r*.8),0,1))),.5);return}
   this.fwOn=false;
   if(st==='crouch'||st==='roll')tgt=P.crouch;else if(st==='block')tgt=this.guard==='low'?P.cblock:P.block;else if(st==='hit'||st==='splat')tgt=P.hit;else if(st==='jump')tgt=this.jk?P.jk:P.jump;else if(st==='thrown')tgt=P.hit;else if(['air','down','ko','locked'].includes(st))tgt=P.air;else if(st==='throwing')tgt=P[this.thrPose||'grab'];else if(st==='super')tgt=P[this.superPose||'cross'];else if(st==='win')tgt=P.win;else if(st==='dash')tgt=P.cross;else if(st==='gl')tgt=P.glitch;else if(st==='cd')tgt=P.cd;else if(st==='run')tgt=P.run;
   if(st==='run'){tgt={...P.run};const s=Math.sin(this.walkT);tgt.fth+=s*40;tgt.bth-=s*40;tgt.fsh+=s*30-20;tgt.bsh-=s*30+20;tgt.fua+=s*40;tgt.bua-=s*40}
@@ -955,13 +957,13 @@ function floorClamp(f,m){m.root.updateMatrixWorld(true);let mn=1e9;
 function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
  m.root.position.set(f.x,f.y,f.z);m.root.rotation.y=f.yaw+(f.spinA||0);
  const tt=p.t*DEG,tw=p.tw;m.torso.rotation.z=p.lean*.6;
- m.hips.rotation.y=-.3;m.torso.rotation.x=tt;m.torso.rotation.y=.12+tw;
+ m.hips.rotation.set(0,-.3+(p.hy||0)*DEG,0);m.torso.rotation.x=tt;m.torso.rotation.y=.12+tw;
  m.neck.rotation.set(-tt*.5,-(.12+tw)+.3,0);
  const inw=a=>.34*clamp(Math.sin(a*DEG),0,1);
  m.lead.sh.rotation.set(-p.fua*DEG-tt,0,-inw(p.fua)+.06);m.lead.el.rotation.x=-(p.ffa-p.fua)*DEG;
  m.back.sh.rotation.set(-p.bua*DEG-tt,0,inw(p.bua)-.06);m.back.el.rotation.x=-(p.bfa-p.bua)*DEG;
- m.lL.hp.rotation.set(-p.fth*DEG,0,.05);m.lL.kn.rotation.x=-(p.fsh-p.fth)*DEG;
- m.lB.hp.rotation.set(-p.bth*DEG,0,-.05);m.lB.kn.rotation.x=-(p.bsh-p.bth)*DEG;
+ m.lL.hp.rotation.set(-p.fth*DEG,0,.05+(p.fab||0)*DEG);m.lL.kn.rotation.x=-(p.fsh-p.fth)*DEG;
+ m.lB.hp.rotation.set(-p.bth*DEG,0,-.05-(p.bab||0)*DEG);m.lB.kn.rotation.x=-(p.bsh-p.bth)*DEG;
  if(f.moW&&f.moW.some(w=>w>.01)){const J=[m.hips,m.torso,m.neck,m.lead.sh,m.lead.el,m.back.sh,m.back.el,m.lL.hp,m.lL.kn,m.lB.hp,m.lB.kn];for(let j=0;j<11;j++)if(f.moW[j]>.01)J[j].quaternion.slerp(moSample(f.moT,j),f.moW[j])}
  {const walk=f.st==='walk',side=f.st==='swalk'||f.st==='ss';if(walk)f.strideM='w';else if(side)f.strideM='s';
   f.strideA=lerp(f.strideA||0,walk?clamp(Math.abs(f.wv)/(f.ch.walk*U),0,1):side?1:0,.2);const A=f.strideA;
