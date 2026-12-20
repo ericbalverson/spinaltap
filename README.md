@@ -14,7 +14,8 @@ To run it yourself, serve the folder (it uses JavaScript modules, so opening the
 
 - Look: cel-shaded anime fighters with ink outlines, a golden-hour warehouse arena with bloom, shadows, neon signs and caution-stripe walls.
 - Presentation: VS screen, round-intro camera with name cards, announcer voice (uses the browser's speech voice), hit sparks, counter-hit flashes, slow-motion K.O. camera, cinematic super camera, Tekken-style HUD. The announcer can be turned off on the title screen.
-- Movement: tap up or down to sidestep, hold up to sidewalk, dash and backdash; homing moves catch sidesteps.
+- Movement: tap up or down to sidestep, hold up to sidewalk, dash into a run, backdash (tap back twice again to chain backdashes); walking has momentum and attacks blend smoothly. Homing moves catch sidesteps.
+- Moveset (about 60 commands): strings, forward/back/down/diagonal + 1-4 moves, crouch dash (→ N ↓ ↘) with its own moves, Glitch Stance (3 + 4, or hold → after certain moves), while-rising moves (hold ↓, let go, press a button), sidestep attacks, spinning and jumping attacks. The full list is under Move list in the game; in Training the name of each move you do appears on screen.
 - Throws: Byte Suplex (1 + 3 or Throw, flips over and switches sides, break with 1), Data Toss (2 + 4, knee then toss, can wall splat, break with 2), and an unbreakable back throw when you grab them from behind or the side.
 - Tekken-style systems: wall splats (knock the opponent into the barrier for a free combo), quick get-up roll (1 or 2 as you land), get-up kick (3 or 4 while down), juggles, Voltage Uppercut (→ N ↓ ↘ + 2), and Rage at low health with a red aura and a free NL-7 Overclock.
 - URL options: `?low` for slower computers (no shadows or outlines), `#selftest` for a headless CPU-vs-CPU check, `#shotN` to render frame N for screenshots (add `?thr=13`, `?thr=24` to start a throw).
