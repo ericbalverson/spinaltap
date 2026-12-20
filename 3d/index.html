@@ -231,7 +231,7 @@ const P={
  axek:{t:-3,bua:40,bfa:150,fua:50,ffa:160,bth:-8,bsh:-4,fth:112,fsh:88},
  bk:{t:-6,bua:40,bfa:140,fua:-10,ffa:20,bth:100,bsh:102,fth:-10,fsh:-4,tw:.6,lean:.16},
  lowk:{t:-4,bua:30,bfa:150,fua:45,ffa:160,bth:-14,bsh:-6,fth:40,fsh:30,lean:.18},
- dround:{t:30,bua:-10,bfa:20,fua:50,ffa:150,bth:62,bsh:58,fth:78,fsh:-14,tw:.5,lean:.2},
+ dround:{t:24,bua:15,bfa:110,fua:50,ffa:150,bth:74,bsh:70,fth:80,fsh:-16,tw:.45,lean:.25,hy:38,bab:30},
  knee:{t:2,bua:40,bfa:120,fua:60,ffa:140,bth:-14,bsh:-8,fth:125,fsh:-55},
  risek:{t:-12,bua:-10,bfa:30,fua:60,ffa:160,bth:-6,bsh:-2,fth:118,fsh:100},
  glitch:{t:34,bua:-25,bfa:-12,fua:30,ffa:110,bth:36,bsh:-46,fth:66,fsh:-6,tw:.3},
@@ -635,7 +635,8 @@ class CPU{constructor(me,op,lv){this.me=me;this.op=op;this.lv=lv;this.q=[];this.
   if(!me.can()&&me.st!=='dash')return this.out(0,0);
   if(op.st==='splat'&&dist<200)return this.out(0,0,[Math.random()<.5?'RP':'RK']);
   if(op.st==='air'&&dist<190)return this.out(0,0,[Math.random()<.5?'LP':'RP']);
-  if(op.st==='down'&&dist<140&&Math.random()<.3)return this.out(0,1,['LK']);
+  if(op.st==='down'){if(dist>150&&Math.random()<.5+lv*.4)return this.out(1,0);if(dist<=150&&Math.random()<.15+lv*.2)return this.out(0,1,[Math.random()<.5?'LK':'RK'])}
+  if(op.st==='getup'&&dist<170&&Math.random()<lv*.5){this.plan=['RP'];return this.out(0,0,['LP'])}
   if(me.meter>=7&&dist<260&&Math.random()<.04)return this.out(0,0,['OVER']);
   if(!me.heatUsed&&me.can()&&dist<200&&(me.hp<me.ch.hp*.7||Math.random()<.002)&&Math.random()<.02*(.5+lv))return this.out(0,0,['RP','LK']);
   if(me.heatT>0&&me.can()&&dist<150&&Math.random()<.025*(.5+lv))return this.out(0,0,['RP','LK']);
