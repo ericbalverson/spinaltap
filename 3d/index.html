@@ -578,9 +578,11 @@ class CPU{constructor(me,op,lv){this.me=me;this.op=op;this.lv=lv;this.q=[];this.
   if(me.st==='thrown'&&me.thrKind!=='b'){if(!this.brk){this.brk=1;this.brkT=0;this.brkOk=Math.random()<lv*.7;this.brkAt=6+Math.random()*10|0}this.brkT=(this.brkT||0)+1;if(this.brkT===this.brkAt)return this.out(0,0,[(me.thrKind==='13')===this.brkOk?'LP':'RP']);return this.out(0,0)}
   this.brk=0;
   if(op.st==='attack'&&op.mv&&op.mv.dmg&&dist<280&&me.can()){
-   if(this.bf!==op.serial){this.bf=op.serial;const r=Math.random();this.wb=r<lv?'block':(r<lv+.12*lv&&!op.mv.homing?'ss':false)}
-   if(this.wb==='block'){this.q=[];return this.out(-1,op.mv.lvl==='l'?1:0)}
-   if(this.wb==='ss'){this.wb=false;this.q=[[0,0]];return this.out(0,-1)}}
+   if(this.bf!==op.serial){this.bf=op.serial;const r=Math.random();this.wb=r<lv*.9?'block':(r<lv*.9+.1*lv&&!op.mv.homing?'ss':false);
+    // human-like reaction: the CPU needs time to see the attack coming, and has to read high/low
+    this.react=Math.round(13-6*lv+Math.random()*5);const low=op.mv.lvl==='l';this.gLow=low?Math.random()<.25+.6*lv&&op.mv.s>=18:Math.random()<.12*(1-lv)}
+   if(op.t>=this.react){if(this.wb==='block'){this.q=[];return this.out(-1,this.gLow?1:0)}
+    if(this.wb==='ss'){this.wb=false;this.q=[[0,0]];return this.out(0,-1)}}}
   for(const p of G.proj)if(p.o!==me&&Math.hypot(p.x-me.x,p.z-me.z)<2.6&&me.can()){if(Math.random()<lv*.5)return this.out(0,-1);if(Math.random()<lv)return this.out(-1,0)}
   if(this.q.length){const s=this.q.shift();return this.out(s[0],s[1],s[2])}
   if(this.wait>0){this.wait--;return this.out(this.hold[0],this.hold[1])}
