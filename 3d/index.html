@@ -245,6 +245,7 @@ const P={
 P.hammerUp={t:-8,bua:178,bfa:215,fua:60,ffa:165,bth:-14,bsh:-6,fth:22,fsh:6,hy:8,tw:.1};
 P.hammer={t:24,bua:62,bfa:58,fua:40,ffa:150,bth:-24,bsh:-8,fth:32,fsh:8,hy:28,tw:.4};
 P.shoulder={t:26,bua:35,bfa:160,fua:25,ffa:165,bth:-30,bsh:-12,fth:42,fsh:12,hy:-45,tw:-.25};
+P.splat={t:12,bua:12,bfa:40,fua:18,ffa:45,bth:24,bsh:-14,fth:34,fsh:-10};
 P.lie={t:-4,bua:-5,bfa:15,fua:10,ffa:40,bth:-4,bsh:-8,fth:30,fsh:-45};
 P.hitLow={t:16,bua:30,bfa:120,fua:40,ffa:130,bth:-8,bsh:-40,fth:44,fsh:-22,lean:.12};
 P.fch={t:4,bua:35,bfa:150,fua:55,ffa:165,bth:-12,bsh:-6,fth:82,fsh:-12};
@@ -414,7 +415,7 @@ class F{
    case'air':this.vy-=.0062;this.y+=this.vy;this.x+=this.vx;this.z+=this.vz;
     if(Math.abs(this.x)>ARENA||Math.abs(this.z)>ARENA){const spd=Math.hypot(this.vx,this.vz);this.x=clamp(this.x,-ARENA,ARENA);this.z=clamp(this.z,-ARENA,ARENA);
      {const op=G.p.find(f=>f!==this);if(spd>.02&&this.y<1.6&&(this.ko||op.heatT>0||this.combo>=4||this.splatted)&&!this.wallBroke&&R3&&R3.breakWall(this.x,this.z)){this.wallBroke=true;this.st='air';this.vy=.075;this.vx*=-.35;this.vz*=-.35;this.y=Math.max(this.y,.3);msg('WALL BREAK!','#ffb13d',60,60);shakeIt(18);snd('heavy');G.hitstop=14;G.flash=Math.max(G.flash,6);spark({x:this.x,y:this.y+.9,z:this.z},'#e8c79a',30);hitFx({x:this.x,y:this.y+.9,z:this.z},'#ffb13d',2);if(!G.slowmo)G.slowmo=45;break}}
-     if(spd>.012&&!this.splatted&&!this.ko&&this.y<1.4){this.splatted=true;this.st='splat';this.t=50;this.vx=this.vz=this.vy=0;this.y=Math.max(this.y,.22);msg('WALL SPLAT!','#ff8a2a',44,40);shakeIt(10);snd('heavy');const wp={x:this.x+Math.sign(this.x)*(Math.abs(this.x)>=ARENA?.3:0),y:this.y+1.1,z:this.z+Math.sign(this.z)*(Math.abs(this.z)>=ARENA?.3:0)};spark(wp,'#e8c79a',22);hitFx(wp,'#ffb13d',1.4);G.hitstop=8;break}
+     if(spd>.012&&!this.splatted&&!this.ko&&this.y<1.4){this.splatted=true;this.st='splat';this.t=50;this.hitMo=null;this.vx=this.vz=this.vy=0;this.y=Math.max(this.y,.22);msg('WALL SPLAT!','#ff8a2a',44,40);shakeIt(10);snd('heavy');const wp={x:this.x+Math.sign(this.x)*(Math.abs(this.x)>=ARENA?.3:0),y:this.y+1.1,z:this.z+Math.sign(this.z)*(Math.abs(this.z)>=ARENA?.3:0)};spark(wp,'#e8c79a',22);hitFx(wp,'#ffb13d',1.4);G.hitstop=8;break}
      this.vx*=-.25;this.vz*=-.25}
     if(this.y<=0&&this.vy<0){this.y=0;this.vx=this.vz=0;if(this.ko)this.st='ko';else{this.st='down';this.t=38}shakeIt(4);dustUp(this.x,this.z);snd('thud')}break;
    case'down':this.t--;
@@ -555,7 +556,7 @@ class F{
   if(st==='attack'){const m=this.mv,ap=P[m.pose]||P.idle,t=this.t,base=m.crouch?P.crouch:P.idle;
    const sm=x=>x*x*(3-2*x);if(t<=m.s&&m.pre){const k=t/m.s,pp=P[m.pre];this.dp=mix(this.dp,k<.6?mix(base,pp,sm(k/.6)):mix(pp,ap,sm((k-.6)/.4)),.6)}else if(t<=m.s)this.dp=mix(this.dp,mix(base,ap,sm(m.s?t/m.s:1)),.6);else if(t<=m.s+m.a)this.dp=mix(this.dp,ap,.7);else this.dp=mix(this.dp,mix(ap,base,sm(clamp((t-m.s-m.a)/Math.max(1,m.r*.8),0,1))),.5);return}
   this.fwOn=false;
-  if(st==='crouch'||st==='roll')tgt=P.crouch;else if(st==='block')tgt=this.guard==='low'?P.cblock:P.block;else if(st==='hit'||st==='splat')tgt=P[this.hitPose]||P.hit;else if(st==='jump')tgt=this.jk?P.jk:P.jump;else if(st==='thrown')tgt=P.hit;else if(st==='down'||st==='ko')tgt=P.lie;else if(st==='getup')tgt=this.t>10?P.crouch:P.idle;else if(['air','locked'].includes(st))tgt=P.air;else if(st==='throwing')tgt=P[this.thrPose||'grab'];else if(st==='super')tgt=P[this.superPose||'cross'];else if(st==='win')tgt=P.win;else if(st==='dash')tgt=P.cross;else if(st==='gl')tgt=P.glitch;else if(st==='cd')tgt=P.cd;else if(st==='run')tgt=P.run;
+  if(st==='crouch'||st==='roll')tgt=P.crouch;else if(st==='block')tgt=this.guard==='low'?P.cblock:P.block;else if(st==='splat')tgt=P.splat;else if(st==='hit')tgt=P[this.hitPose]||P.hit;else if(st==='jump')tgt=this.jk?P.jk:P.jump;else if(st==='thrown')tgt=P.hit;else if(st==='down'||st==='ko')tgt=P.lie;else if(st==='getup')tgt=this.t>10?P.crouch:P.idle;else if(['air','locked'].includes(st))tgt=P.air;else if(st==='throwing')tgt=P[this.thrPose||'grab'];else if(st==='super')tgt=P[this.superPose||'cross'];else if(st==='win')tgt=P.win;else if(st==='dash')tgt=P.cross;else if(st==='gl')tgt=P.glitch;else if(st==='cd')tgt=P.cd;else if(st==='run')tgt=P.run;
   if(st==='run'){tgt={...P.run};const s=Math.sin(this.walkT);tgt.fth+=s*40;tgt.bth-=s*40;tgt.fsh+=s*30-20;tgt.bsh-=s*30+20;tgt.fua+=s*40;tgt.bua-=s*40}
   if(st==='gl'){tgt={...P.glitch};const s=Math.sin(this.walkT);tgt.fth+=s*10;tgt.bth-=s*10;tgt.t+=Math.sin(G.frame/9)*3}
   if(st==='walk'||st==='swalk'||st==='ss'){tgt={...P.idle};if(st==='swalk')this.walkT+=.028*13/this.ch.sc}
@@ -1093,6 +1094,12 @@ function floorClamp(f,m,snap){m.root.updateMatrixWorld(true);let mn=1e9;
  for(const o of [m.lL.toe,m.lL.heel,m.lB.toe,m.lB.heel,m.lL.kn,m.lB.kn,m.hips,m.neck,m.lead.el,m.back.el]){o.getWorldPosition(tmpW);mn=Math.min(mn,tmpW.y)}
  const gap=.04*m.ch.sc;if(mn<gap||snap)m.tilt.position.y+=(gap-mn)/m.ch.sc}
 const _hv1=new THREE.Vector3(),_hv2=new THREE.Vector3(),_hq=new THREE.Quaternion();
+const _wk=new THREE.Vector3();
+function wallKeep(f,m){const LIM=ARENA+.3,nearX=Math.abs(f.x)>ARENA-.9,nearZ=Math.abs(f.z)>ARENA-.9;if(!nearX&&!nearZ)return;
+ m.root.updateMatrixWorld(true);let ox=0,oz=0;
+ for(const o of [m.lL.toe,m.lL.heel,m.lB.toe,m.lB.heel,m.lL.kn,m.lB.kn,m.hips,m.neck,m.head,m.lead.el,m.back.el]){o.getWorldPosition(_wk);
+  if(nearX){const e=Math.abs(_wk.x)-LIM;if(e>0)ox=Math.max(ox,e)}if(nearZ){const e=Math.abs(_wk.z)-LIM;if(e>0)oz=Math.max(oz,e)}}
+ if(ox||oz){m.root.position.x-=Math.sign(f.x)*ox;m.root.position.z-=Math.sign(f.z)*oz;m.root.updateMatrixWorld(true)}}
 function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
  m.root.position.set(f.x,f.y,f.z);m.root.rotation.y=f.yaw+(f.spinA||0);
  const tt=p.t*DEG,tw=p.tw;m.torso.rotation.z=p.lean*.6;
@@ -1122,6 +1129,7 @@ function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
   m.root.updateMatrixWorld(true);levelFeet(f,m,1);m.root.updateMatrixWorld(true);
   let mn=1e9;for(const L of [m.lL,m.lB])for(const o of [L.toe,L.heel]){o.getWorldPosition(tmpW);mn=Math.min(mn,tmpW.y)}
   m.hips.position.y+=(f.y-mn+.003)/m.ch.sc}
+ wallKeep(f,m);
  if(m.hairG){const hg=m.hairG,hp=hg.getWorldPosition(_hv1),S=hg.userData;if(!S.p){S.p=hp.clone();S.ax=0;S.az=0;S.vx=0;S.vz=0}
   const v=_hv2.subVectors(hp,S.p);S.p.copy(hp);if(v.lengthSq()>.25)v.set(0,0,0);hg.parent.getWorldQuaternion(_hq).invert();v.applyQuaternion(_hq);
   const tx=clamp(v.z*9,-.7,.7),tz=clamp(-v.x*9,-.6,.6);S.vx=(S.vx+(tx-S.ax)*.18)*.78;S.vz=(S.vz+(tz-S.az)*.18)*.78;S.ax+=S.vx;S.az+=S.vz;hg.rotation.set(S.ax,0,S.az)}
