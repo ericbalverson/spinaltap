@@ -396,7 +396,7 @@ class F{
   switch(this.st){
    case'idle':case'walk':case'crouch':case'swalk':this.neutral(c,d,op);break;
    case'attack':this.attack(op,c);break;
-   case'hit':case'block':this.t--;this.x+=this.vx;this.z+=this.vz;this.vx*=.82;this.vz*=.82;if(this.t<=0){this.st='idle';this.combo=0;this.cdmg=0;this.splatted=false}break;
+   case'hit':case'block':if(this.hitYaw!=null&&this.st==='hit')this.yaw+=angDiff(this.hitYaw,this.yaw)*.14;this.t--;this.x+=this.vx;this.z+=this.vz;this.vx*=.82;this.vz*=.82;if(this.t<=0){this.st='idle';this.combo=0;this.cdmg=0;this.splatted=false}break;
    case'jump':this.vy-=.0075;this.y+=this.vy;this.fwd(this.jv);
     if(!this.jk&&(c.pr.LK||c.pr.RK)&&this.vy<.09)this.jk={t:0,hit:false};
     if(this.jk){this.jk.t++;if(!this.jk.hit&&this.jk.t>5&&this.jk.t<18){this.atkYaw=this.yaw;if(hitTest(this,op,MV.jk))this.jk.hit=true}}
@@ -579,7 +579,7 @@ function hitTest(att,def,m){
  if(def.st==='attack'&&def.mv&&def.mv.armor&&def.t<=def.mv.s+def.mv.a&&def.hp>dmg){applyDmg(att,def,dmg,false);spark(hp,'#ff8a2a',14);hitFx(hp,'#ffb13d',.8);snd('hit');G.hitstop=6;msg('ARMOR','#ff8a2a',30,24);return true}
  const wasAir=def.st==='air'||def.st==='jump'||def.st==='splat'||def.st==='crumple';
  def.wasCrouch=def.crouching();
- applyDmg(att,def,dmg,true);def.mv=null;def.jk=null;def.fwOn=false;def.yaw=att.atkYaw+Math.PI;
+ const prevYaw=def.yaw;applyDmg(att,def,dmg,true);def.mv=null;def.jk=null;def.fwOn=false;def.yaw=att.atkYaw+Math.PI;def.hitYaw=null;
  const kv=(v)=>{def.vx=fx*v*U;def.vz=fz*v*U};
  if(wasAir){def.st='air';def.vy=Math.max(.03,.07-def.combo*.0045);kv(.9);def.y=Math.max(def.y,.01);att.recCut=Math.round(m.r*.3)}
  else if(m.launch){def.st='air';def.vy=m.launch*U;kv(Math.min(m.kb||1.5,.35));def.y=.01;att.recCut=Math.round(m.r*.5);msg('LAUNCH!','#ff3d8b',36,30)}
@@ -587,6 +587,7 @@ function hitTest(att,def,m){
  else if(m.kd||(counter&&m.kdc)||def.ko&&m.launch){def.st='air';def.vy=def.ko?.08:.055;kv(m.kb||5);def.y=.01}
  else{def.st='hit';def.t=(m.hs||16)+(counter?8:0);kv((m.hp||4)*(counter?1.6:1))}
  def.hitPose=m.lvl==='l'?'hitLow':null;
+ if(def.st==='hit'&&!wasAir&&Math.abs(angDiff(prevYaw,def.yaw))>1.1){def.hitYaw=def.yaw;def.yaw=prevYaw;def.t+=6;msg('SIDE HIT','#7fdcff',26,26)}
  def.hitMo=null;
  if(def.ko&&!wasAir&&!m.launch){def.st='crumple';def.t=0;def.y=0;def.crMo=att.wins>=1?'koDie':'koStun';kv(2.5)}
  else if(def.ko&&def.st!=='air'){def.st='air';def.vy=.08;kv(6);def.y=.01}
