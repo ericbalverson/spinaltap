@@ -1056,7 +1056,7 @@ function buildModel(ch){
   mk(new THREE.BoxGeometry(hr*1.85,hr*.42,hr*.5),M.dark,head,0,hr*.05,hr*.6,{t:.006});
   mk(new THREE.BoxGeometry(hr*1.2,hr*.55,hr*.9),M.gun,head,0,-hr*.6,hr*.18);
   for(const sx of[-1,1])mk(new THREE.CylinderGeometry(hr*.32,hr*.32,hr*.2,16),M.gun,head,sx*hr*.95,0,0,{r:[0,0,Math.PI/2]});
-  mk(new THREE.CylinderGeometry(.008,.008,.16),M.trim,head,hr*.5,hr*1.1,-hr*.2,{ol:false});
+  mk(new THREE.CylinderGeometry(.012,.012,.16),M.trim,head,hr*.5,hr*1.1,-hr*.2,{ol:false});
   mk(new THREE.BoxGeometry(hr*.25,hr*.5,hr*1.3),M.trim,head,0,hr*.85,-hr*.05,{t:.005});
  }
  function arm(sx){const shg=new THREE.Group();shg.position.set(sx*shoulderX,tl*.86,0);torso.add(shg);
@@ -1211,7 +1211,24 @@ function attachSkin(m,src){
  const fx=new Set();for(const o of [m.fw,m.aura,m.byte])if(o)o.traverse(c=>fx.add(c));
  m.root.traverse(o=>{if(o.isMesh&&!fx.has(o)&&!o.isSkinnedMesh)o.visible=false});
  m.skin={box,mesh,R,B,hipOff,u};
+ if(m.ch.name==='HAKAN')skinSpine(m);
 }
+function skinSpine(m){// NL-7: segmented chrome spine down the open back of the Meshy model; its lime lights are the meter
+ const S=m.skin,B=S.B,box=S.box,geo=S.mesh.geometry.attributes.position,v=new THREE.Vector3();m.root.updateMatrixWorld(true);
+ const bones=['Hips','Spine','Spine01','Spine02','neck'].map(n=>B[n]).filter(Boolean),by=bones.map(b=>box.worldToLocal(b.getWorldPosition(new THREE.Vector3())).y);
+ const N=9,y0=1.07,y1=1.47,ys=[...Array(N)].map((_,i)=>y0+(y1-y0)*i/(N-1)),zb=ys.map(()=>1e9);
+ const bm=S.mesh.bindMatrix;for(let i=0;i<geo.count;i++){v.fromBufferAttribute(geo,i).applyMatrix4(bm);if(Math.abs(v.x)>.03||v.z>0)continue;for(let k=0;k<N;k++)if(Math.abs(v.y-ys[k])<.02)zb[k]=Math.min(zb[k],v.z)}
+ const dark=new THREE.MeshStandardMaterial({color:'#2a2f38',metalness:.85,roughness:.32}),chrome=metalM('#cfd6e0',{roughness:.18});
+ const bq=new THREE.Quaternion(),xq=box.getWorldQuaternion(new THREE.Quaternion()),ws=new THREE.Vector3();let li=0;
+ for(let k=0;k<N;k++){if(zb[k]>1e8)continue;let bi=0;for(let j=0;j<bones.length;j++)if(by[j]<=ys[k]+.01)bi=j;const bn=bones[bi];
+  const g=new THREE.Group(),t=1-k/(N-1)*.35,w=.075+.03*(k/(N-1));// wider toward the shoulders
+  mk(new THREE.BoxGeometry(w,.042,.044),dark,g,0,0,-.016,{t:.004});
+  mk(new THREE.BoxGeometry(w*.5,.034,.026),chrome,g,0,0,-.044,{t:.003});
+  for(const sx of[-1,1])mk(new THREE.BoxGeometry(.03,.018,.026),dark,g,sx*(w/2+.01),-.006,-.008,{r:[0,0,sx*-.35],t:.003});
+  if(k>0&&k<N-1&&li<7){const lm=m.lights[li++];const l=new THREE.Mesh(new THREE.BoxGeometry(.04,.012,.014),lm);l.position.set(0,.002,-.06);g.add(l)}
+  if(k<N-1)mk(new THREE.CylinderGeometry(.012,.012,(y1-y0)/(N-1),8),chrome,g,0,(y1-y0)/(N-1)/2,-.02,{ol:false});
+  const wp=box.localToWorld(new THREE.Vector3(0,ys[k],zb[k]+.004));bn.add(g);bn.worldToLocal(wp);g.position.copy(wp);
+  bn.getWorldQuaternion(bq);g.quaternion.copy(bq.invert().multiply(xq));bn.getWorldScale(ws);g.scale.setScalar(m.root.scale.x/ws.x)}}
 function poseSkin(m){const S=m.skin;if(!S)return;
  m.root.updateMatrixWorld(true);
  const hq=m.hips.getWorldQuaternion(_sq2),tq=m.torso.getWorldQuaternion(_sq4);
