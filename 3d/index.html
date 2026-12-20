@@ -235,6 +235,9 @@ const P={
  cd:{t:40,bua:40,bfa:140,fua:50,ffa:150,bth:46,bsh:-46,fth:80,fsh:-10},
  run:{t:26,bua:-30,bfa:40,fua:70,ffa:150,bth:-30,bsh:-60,fth:60,fsh:10}
 };
+P.hammerUp={t:-8,bua:178,bfa:215,fua:60,ffa:165,bth:-14,bsh:-6,fth:22,fsh:6,hy:8,tw:.1};
+P.hammer={t:24,bua:62,bfa:58,fua:40,ffa:150,bth:-24,bsh:-8,fth:32,fsh:8,hy:28,tw:.4};
+P.shoulder={t:26,bua:35,bfa:160,fua:25,ffa:165,bth:-30,bsh:-12,fth:42,fsh:12,hy:-45,tw:-.25};
 P.fch={t:4,bua:35,bfa:150,fua:55,ffa:165,bth:-12,bsh:-6,fth:82,fsh:-12};
 P.lrhc={t:2,bua:55,bfa:165,fua:45,ffa:150,bth:-6,bsh:-8,fth:30,fsh:-65,tw:.35,lean:.2,hy:-35,fab:45};
 P.lrh={t:4,bua:60,bfa:170,fua:20,ffa:110,bth:-8,bsh:-10,fth:24,fsh:12,tw:.5,lean:.4,hy:-60,fab:72};
@@ -314,6 +317,11 @@ const SEG={stance:[.15,.15,.15],guard:sg(oBAG,.15,.15,.15),duck:sg(oB,2.85,2.85,
  lunge:sg(oB,.55,.87,1.1),bigHook:sg(oB,2.15,2.33,2.5),riseUp:sg(oB,2.78,3.0,3.3),riseJab:sg(oB,2.82,2.97,3.15),rearStraight:sg(oB,3.55,3.8,4.0),
  idle:sg(oI,0,1.6,3.27),lungeJab:sg(oX,.1,.55,1.3),hitHigh:sg(oT,.25,.65,1.2),hitHigh2:sg(oR,.12,.42,.8),hitMid:sg(oR,.5,.9,1.45),koStun:sg(oS,.05,.7,1.3),koDie:sg(oD,.6,3.0,4.3)};
 for(const [seg,ids] of Object.entries({jab:['1','df1'],jab2:['11'],cross:['2','12'],cross2:['112'],jab3:['gl1'],cross3:['df12'],rhook:['b21'],lhook:['21','121','ss1'],rbody:['b2'],kick:['4','124','34','df4','gl4'],lunge:['ff2'],bigHook:['cd1','f2'],riseUp:['ws2','gl2'],riseJab:['ws1'],rearStraight:['over'],lungeJab:['fp']}))for(const id of ids)MV[id].mo=seg;
+const WARDEN_MV={'1':{n:'Servo Jab'},'2':{n:'Piston Straight'},'11':{n:'Servo Jab x2'},'12':{n:'Jab, piston straight'},'3':{n:'Servo Mid Kick'},'4':{n:'Steel High Kick'},'44':{n:'Twin Turbine Kick'},
+ 'df2':{n:'Hydraulic Uppercut'},'db4':{n:'Floor Sweep'},'df1':{n:'Taser Poke',hs:26},
+ 'f2':{n:'Hammer Arm',s:20,a:4,r:26,dmg:22,lvl:'m',hb:[15,115,80,170],kd:1,kb:4,bs:14,bp:8,pose:'hammer',pre:'hammerUp',mo:null,lunge:12},
+ 'b1':{n:'Shield Bash',s:16,a:6,r:24,dmg:14,lvl:'m',hb:[0,100,60,150],armor:1,lunge:28,kb:10,hs:20,hp:14,bs:14,bp:16,pose:'shoulder',mo:null,next:null},
+ 'ff2':{n:'Jet Ram',armor:1}};
 const PAIRABLE=new Set(['1','2','3','4','f1','f2','f3','f4','b1','b2','b3','b4','d1','d2','d3','d4','df1','df3','df4','db4']);
 const CH={
  hakan:{name:'HAKAN',hp:180,walk:3.3,back:2.7,sc:1,dm:1,L:{th:45,sh:46,t:56,ua:30,fa:27,hr:12},
@@ -354,7 +362,7 @@ function hitFx(p,c,s){G.fx.push({x:p.x,y:p.y,z:p.z,t:0,max:16,s,c,rot:Math.rando
 function say(t){if(TEST||!G.voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.9;u.pitch=.45;u.volume=1;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));const v=vs.find(v=>/male|david|daniel|guy|mark|george|fred/i.test(v.name)&&!/female/i.test(v.name))||vs[0];if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 
 class F{
- constructor(key,side){this.key=key;this.ch=CH[key];this.side=side;this.wins=0;this.reset()}
+ constructor(key,side){this.key=key;this.ch=CH[key];this.side=side;this.wins=0;if(key==='warden'){this.mvx={};for(const[k,o]of Object.entries(WARDEN_MV))if(MV[k])this.mvx[k]={...MV[k],...o}}this.reset()}
  reset(){const s=this.side;this.x=s*1.15;this.z=0;this.y=0;this.vx=0;this.vz=0;this.vy=0;this.yaw=s<0?Math.PI/2:-Math.PI/2;this.atkYaw=this.yaw;this.hp=this.ch.hp;this.dhp=this.hp;this.meter=G.train?7:0;this.st='idle';this.t=0;this.mv=null;this.mid='';this.buf=[];this.combo=0;this.cdmg=0;this.inv=0;this.rage=true;this.hist=[];this.slowT=0;this.cancel=null;this.hitThis=false;this.dp={...P.idle};this.walkT=0;this.guard='stand';this.jk=null;this.serial=0;this.ko=false;this.downT=0;this.crAtk=false;this.prevD=5;this.ssDir=0;this.fwOn=false;this.landT=0;this.moT=.15;this.moW=new Array(11).fill(0);this.wv=0;this.wsT=0;this.cdCool=0;this.spinA=0;this.splatted=false;this.heat=0;this.tAng=undefined;this.faceDown=false;this.thrKind='';this.thrPose=null;this.heatT=0;this.heatUsed=false;this.rhp=0}
  get fx(){return Math.sin(this.yaw)}get fz(){return Math.cos(this.yaw)}
  get grounded(){return['idle','walk','crouch','attack','hit','block','dash','bdash','ss','swalk','gl','cd','run'].includes(this.st)&&this.y===0}
@@ -369,7 +377,7 @@ class F{
   if(this.st==='down')return[0,.28];
   return[0,(this.crouching()?1.04:1.72)*s]}
  crouching(){return this.st==='crouch'||this.st==='cd'||(this.st==='block'&&this.guard==='low')||(this.st==='hit'&&this.wasCrouch)||(this.st==='attack'&&this.mv&&this.mv.crouch)}
- start(id){const m=MV[id];this.mv=m;this.mid=id;this.st='attack';this.t=0;this.hitThis=false;this.cancel=null;this.serial++;this.atkYaw=this.yaw;this.spinA=0;if(!m.hop)this.y=0}
+ start(id){const m=(this.mvx&&this.mvx[id])||MV[id];this.mv=m;this.mid=id;this.st='attack';this.t=0;this.hitThis=false;this.cancel=null;this.serial++;this.atkYaw=this.yaw;this.spinA=0;if(!m.hop)this.y=0}
  has(seq,within){let i=this.buf.length-1,k=seq.length-1,n=0;while(i>=0&&n<within){if(this.buf[i].d===seq[k]){k--;if(k<0)return true}i--;n++}return false}
  tapTwice(dir){let i=this.buf.length-1,n=0,stage=0;if(this.buf[i]&&this.buf[i].d!==dir)return false;
   while(i>=0&&n<14){const d=this.buf[i].d;if(stage===0&&d!==dir)stage=1;else if(stage===1&&d===dir)return true;i--;n++}return false}
