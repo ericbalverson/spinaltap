@@ -869,7 +869,7 @@ function initR3(){
  const _tv1=new THREE.Vector3(),_tv2=new THREE.Vector3(),_tv3=new THREE.Vector3();
  const rot=(x,z,a)=>[x*Math.cos(a)-z*Math.sin(a),x*Math.sin(a)+z*Math.cos(a)];
  const R={renderer,scene,cam,bloom,
-  setup(){models.forEach(m=>scene.remove(m.root));models.length=0;for(const f of G.p){const m=buildModel(f.key==='hakan'&&G.outfit===1?{...f.ch,col:{...f.ch.col,...OUTFIT2}}:f.ch);scene.add(m.root);models.push(m);f.model=m}},
+  setup(){models.forEach(m=>scene.remove(m.root));models.length=0;for(const f of G.p){const m=buildModel(f.key==='hakan'&&G.outfit===1?{...f.ch,col:{...f.ch.col,...OUTFIT2},baggy:1}:f.ch);scene.add(m.root);models.push(m);f.model=m}},
   dropProj(p){if(p.mesh){scene.remove(p.mesh);p.mesh=null}},
   trails(){const cd=cam.getWorldDirection(_tv1);
    for(const f of G.p){const m=f.model;if(!m)continue;if(!m.trail){const TR=12,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(TR*2*3),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(TR*2*3),3));const idx=[];for(let i=0;i<TR-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}g.setIndex(idx);
@@ -947,7 +947,7 @@ const lathePts=(arr,k=1)=>arr.map(([r,y])=>new THREE.Vector2(r*k,y));
 function profAt(P,y){for(let i=1;i<P.length;i++)if(y<=P[i][1]){const a=P[i-1],b=P[i],t=(y-a[1])/(b[1]-a[1]||1);return a[0]+(b[0]-a[0])*t}return P[P.length-1][0]}
 function limb(P,len,seg=14){return new THREE.LatheGeometry(P.map(([r,t])=>new THREE.Vector2(r,-t*len)).reverse(),seg)}
 function buildModel(ch){
- const C=ch.col,L=ch.L,s=ch.sc,robot=ch===CH.warden;
+ const C=ch.col,L=ch.L,s=ch.sc,robot=ch===CH.warden,bag=!!ch.baggy;
  const M={skin:robot?metalM('#59626f'):toon(C.skin),shirt:robot?metalM(C.suit):toon(C.suit),vest:toon(C.vest,{side:THREE.DoubleSide}),trim:glowM(C.trim,1.2),
   pants:robot?toon(C.vest):toon(C.pants),shoe:toon(C.shoe),sole:toon('#f4f1e8'),tape:toon(C.tape),glove:toon(C.glove),hat:toon(C.hat),hair:C.hair?toon(C.hair):null,
   eye:glowM(C.eye,robot?3:1.2),iris:glowM('#2fb3b8',.25),core:glowM(C.core,2.5),chrome:metalM('#d7dee8',{roughness:.2}),dark:toon('#1a1018'),white:toon('#ffffff'),armor:toon('#e8edf2'),gun:metalM('#3a414d',{roughness:.35})};
@@ -962,7 +962,7 @@ function buildModel(ch){
  let lights=[],shoulderX;
  if(!robot){
   // pelvis, belt
-  mk(new THREE.SphereGeometry(.15,16,12),M.pants,hips,0,-.04,0,{s:[1.15,.7,.85]});
+  mk(new THREE.SphereGeometry(bag?.165:.15,16,12),M.pants,hips,0,-.04,0,{s:[bag?1.22:1.15,.7,bag?.95:.85]});
   mk(new THREE.CylinderGeometry(.14,.14,.06,20),M.dark,hips,0,.015,0,{s:[1.2,1,.78]});
   mk(new THREE.BoxGeometry(.05,.04,.02),M.trim,hips,0,.015,.115,{ol:false});
   // vest: open back so the NL-7 spine shows
@@ -1046,11 +1046,11 @@ function buildModel(ch){
    mk(new THREE.CapsuleGeometry(.012,.03,4,8),M.skin,el,sx*-.03,-fa-.05,.03,{r:[.4,0,sx*.6],t:.004})}
   return{sh:shg,el,fist}}
  function leg(sx){const hp=new THREE.Group();hp.position.set(sx*(robot?.12:.1),0,0);hips.add(hp);
-  mk(limb(robot?[[.1,0],[.104,.3],[.09,.7],[.08,1]]:[[.088,0],[.094,.12],[.092,.35],[.082,.65],[.07,.9],[.066,1]],th),M.pants,hp,0,0,0);
+  mk(limb(robot?[[.1,0],[.104,.3],[.09,.7],[.08,1]]:(bag?[[.104,0],[.112,.15],[.114,.4],[.108,.7],[.1,.92],[.098,1]]:[[.088,0],[.094,.12],[.092,.35],[.082,.65],[.07,.9],[.066,1]]),th),M.pants,hp,0,0,0);
   const kn=new THREE.Group();kn.position.y=-th;hp.add(kn);
-  mk(new THREE.SphereGeometry(robot?.08:.072,12,10),robot?M.gun:M.pants,kn,0,0,robot?.02:0,{t:.006});
+  mk(new THREE.SphereGeometry(robot?.08:bag?.098:.072,12,10),robot?M.gun:M.pants,kn,0,0,robot?.02:0,{t:.006});
   if(robot)mk(new THREE.BoxGeometry(.12,.14,.06),M.armor,kn,0,0,.07);
-  mk(limb(robot?[[.085,0],[.088,.3],[.075,.8],[.07,1]]:[[.064,0],[.07,.18],[.068,.38],[.056,.7],[.05,.92],[.054,1]],sh),M.pants,kn,0,0,0);
+  mk(limb(robot?[[.085,0],[.088,.3],[.075,.8],[.07,1]]:(bag?[[.096,0],[.1,.25],[.103,.55],[.108,.82],[.114,.96],[.116,1]]:[[.064,0],[.07,.18],[.068,.38],[.056,.7],[.05,.92],[.054,1]]),sh),M.pants,kn,0,0,0);
   if(robot)mk(new THREE.BoxGeometry(.03,sh*.6,.02),M.trim,kn,0,-sh*.5,.085,{ol:false});
   const an=new THREE.Group();an.position.y=-sh;kn.add(an);
   const W=robot?.14:.118,Hh=robot?.1:.088,Lg=robot?.3:.27;
