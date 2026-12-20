@@ -59,6 +59,7 @@ th{font-size:13px;color:#5b4a6e}
 <body>
 <div id="wrap"><div id="game">
 <canvas id="gl" width="1280" height="720" aria-label="3D fighting game screen"></canvas>
+<div id="vig" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 55%,rgba(20,8,0,.42) 100%)"></div>
 <canvas id="cv" width="1280" height="720" aria-hidden="true"></canvas>
 <div class="ov" id="title">
  <h1>SPINAL<br>TAP</h1>
@@ -359,7 +360,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const msg=(t,c='#fff',s=64,life=70)=>G.msgs.push({t,c,s,life,max:life});
 function spark(p,col,n=12){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,b=Math.random()*Math.PI-Math.PI/2,v=.02+Math.random()*.06;G.parts.push({x:p.x,y:p.y,z:p.z,vx:Math.cos(a)*Math.cos(b)*v,vy:Math.sin(b)*v+.02,vz:Math.sin(a)*Math.cos(b)*v,life:18+Math.random()*14,c:col})}}
 function mix(a,b,t){const o={};for(const k in a)o[k]=lerp(a[k],b[k]===undefined?a[k]:b[k],t);return o}
-function shakeIt(n){G.shake=Math.max(G.shake,n)}
+function shakeIt(n){G.shake=Math.max(G.shake,n);if(n>=8)G.camPunch=Math.max(G.camPunch||0,Math.min(1,n/12))}
 function hitFx(p,c,s){G.fx.push({x:p.x,y:p.y,z:p.z,t:0,max:16,s,c,rot:Math.random()*6.3});if(G.fx.length>12)G.fx.shift()}
 function say(t){if(TEST||!G.voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.9;u.pitch=.45;u.volume=1;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));const v=vs.find(v=>/male|david|daniel|guy|mark|george|fred/i.test(v.name)&&!/female/i.test(v.name))||vs[0];if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 
@@ -816,8 +817,8 @@ function initR3(){
     R.trails();
     for(const p of G.proj){if(!p.mesh){p.mesh=projMesh(p.key);scene.add(p.mesh)}p.mesh.position.set(p.x,p.y,p.z);p.mesh.rotation.y=Math.atan2(p.vx,p.vz);p.mesh.rotation.z+=.2}
     const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;let ax=b.x-a.x,az=b.z-a.z;const sep=Math.hypot(ax,az)||1;ax/=sep;az/=sep;
-    const nx=-az,nz=ax,D=clamp(3.4+sep*1.05,4.3,8.6),hy=Math.max(a.y,b.y);
-    camP.set(mx+nx*D,1.4+hy*.4,mz+nz*D);camT.set(mx,1.05+hy*.5,mz);
+    const nx=-az,nz=ax,D=clamp(2.55+sep*1.08,3.5,8.2)*(1-(G.camPunch||0)*.06),hy=Math.max(a.y,b.y);if(G.camPunch>0)G.camPunch*=.9;
+    camP.set(mx+nx*D,1.22+hy*.4+(D-3.5)*.05,mz+nz*D);camT.set(mx,1.0+hy*.5,mz);
     G.away={x:-nx,z:-nz};
     const S=G.p.find(f=>f.st==='super')||(G.freeze>0&&G.p.find(f=>f.st==='attack'&&f.mid==='over'));
     if(G.phase==='intro'){const L=G.introLen,t=G.pt;
