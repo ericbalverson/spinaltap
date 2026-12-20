@@ -70,6 +70,7 @@ th{font-size:13px;color:#5b4a6e}
   <button data-act="diff" id="diffbtn">CPU level: Normal</button>
   <button data-act="stage" id="stagebtn">Stage: Random</button>
   <button data-act="outfit" id="outfitbtn">Hakan look: 3D Model</button>
+  <button data-act="wlook" id="wlookbtn">Warden look: 3D Model</button>
   <button data-act="vs">2 players</button>
   <button data-act="watch">CPU vs CPU (watch)</button>
   <button data-act="train">Training</button>
@@ -900,7 +901,7 @@ function initR3(){
  const _tv1=new THREE.Vector3(),_tv2=new THREE.Vector3(),_tv3=new THREE.Vector3();
  const rot=(x,z,a)=>[x*Math.cos(a)-z*Math.sin(a),x*Math.sin(a)+z*Math.cos(a)];
  const R={renderer,scene,cam,bloom,
-  setup(){models.forEach(m=>scene.remove(m.root));models.length=0;for(const f of G.p){const m=buildModel(f.key==='hakan'&&G.outfit===1?{...f.ch,col:{...f.ch.col,...OUTFIT2},baggy:1}:f.ch);scene.add(m.root);models.push(m);f.model=m;if(f.key==='hakan'&&G.outfit===2){m.wantSkin=1;if(SKIN.hakan)attachSkin(m,SKIN.hakan)}}},
+  setup(){models.forEach(m=>scene.remove(m.root));models.length=0;for(const f of G.p){const m=buildModel(f.key==='hakan'&&G.outfit===1?{...f.ch,col:{...f.ch.col,...OUTFIT2},baggy:1}:f.ch);scene.add(m.root);models.push(m);f.model=m;if(f.key==='hakan'?G.outfit===2:G.wlook!==0){m.wantSkin=f.key;if(SKIN[f.key])attachSkin(m,SKIN[f.key])}}},
   dropProj(p){if(p.mesh){scene.remove(p.mesh);p.mesh=null}},
   trails(){const cd=cam.getWorldDirection(_tv1);
    for(const f of G.p){const m=f.model;if(!m)continue;if(!m.trail){const TR=12,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(TR*2*3),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(TR*2*3),3));const idx=[];for(let i=0;i<TR-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}g.setIndex(idx);
@@ -1173,7 +1174,7 @@ function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
  poseSkin(m);
  m.root.visible=!(f.inv>0&&f.st==='attack'&&f.mid==='rew'&&G.frame%4<2)}
 /* ---------- Meshy skinned models: driven by the procedural rig ---------- */
-const SKIN={hakan:null};
+const SKIN={hakan:null,warden:null};
 const OLW=.0065;
 function skinOutlineMat(u){const m=new THREE.MeshBasicMaterial({color:'#140a10',side:THREE.BackSide});
  m.onBeforeCompile=sh=>{sh.uniforms.olw=u;sh.vertexShader='uniform float olw;\n'+sh.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\n transformed+=normalize(objectNormal)*olw;')};return m}
@@ -1183,6 +1184,7 @@ function attachSkin(m,src){
  box.traverse(o=>{if(o.isBone)B[o.name]=o;if(o.isSkinnedMesh)mesh=o});if(!mesh||!B.Hips)return;
  const mat0=mesh.material;
  mesh.material=new THREE.MeshToonMaterial({map:mat0.map,normalMap:mat0.normalMap,gradientMap:GRAD,side:THREE.FrontSide});
+ if(mat0.emissiveMap){mesh.material.emissiveMap=mat0.emissiveMap;mesh.material.emissive=new THREE.Color('#ffffff');mesh.material.emissiveIntensity=1.6}
  mesh.castShadow=true;mesh.frustumCulled=false;
  // measure the rest pose in the model's own frame (box at identity)
  box.updateMatrixWorld(true);
@@ -1221,7 +1223,7 @@ function poseSkin(m){const S=m.skin;if(!S)return;
   r.b.updateWorldMatrix(false,false)}
  S.u.value=OLW/(S.mesh.getWorldScale(_sv2).x||1)}
 const gltfL=new GLTFLoader();
-gltfL.loadAsync('assets/hakan.glb').then(g=>{SKIN.hakan=g;for(const f of (G.p||[]))if(f.model&&f.model.wantSkin&&!f.model.skin)attachSkin(f.model,g)}).catch(e=>console.warn('hakan.glb',e));
+for(const key of ['hakan','warden'])gltfL.loadAsync('assets/'+key+'.glb').then(g=>{SKIN[key]=g;for(const f of (G.p||[]))if(f.model&&f.model.wantSkin===key&&!f.model.skin)attachSkin(f.model,g)}).catch(e=>console.warn(key+'.glb',e));
 function projMesh(key){const g=new THREE.Group();
  if(key==='hakan'){const mat=new THREE.MeshBasicMaterial({color:'#19d3ff',transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false});const b=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),mat);b.scale.set(1,.8,1.5);g.add(b);
   const hd=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),mat);hd.position.set(0,.08,.16);g.add(hd);
@@ -1290,6 +1292,7 @@ const DUM=['Stand','Crouch','Block','Fight back'];
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;ensureAudio();snd('sel');act(b.dataset.act)});
 function act(a){
  if(a==='arcade'){G.arc=0;startMatch('arcade')}else if(a==='cpu')startMatch('cpu');else if(a==='vs')startMatch('vs');else if(a==='train')startMatch('train');else if(a==='watch')startMatch('watch');
+ else if(a==='wlook'){G.wlook=G.wlook?0:1;$('wlookbtn').textContent='Warden look: '+(G.wlook?'3D Model':'Toon');save('hb_wlook',{o:G.wlook})}
  else if(a==='outfit'){G.outfit=[1,2,0][G.outfit|0];$('outfitbtn').textContent='Hakan look: '+OUTFIT_N[G.outfit];save('hb_outfit2',{o:G.outfit})}
  else if(a==='stage'){G.stageSel=(G.stageSel+1)%4;$('stagebtn').textContent='Stage: '+STAGE_N[G.stageSel];save('hb_stage2',{s:G.stageSel})}
  else if(a==='diff'){G.diff=(G.diff+1)%3;$('diffbtn').textContent='CPU level: '+DIFF[G.diff][0];save('hb_diff',{d:G.diff})}
@@ -1302,7 +1305,7 @@ function act(a){
  else if(a==='dummy'){G.dummy=(G.dummy+1)%4;$('dummybtn').textContent='Dummy: '+DUM[G.dummy];const b=G.p[1];if(G.dummy===3)b.ctl=new CPU(b,G.p[0],.5),G.trainFight=true;else b.ctl instanceof CPU||(b.ctl=new CPU(b,G.p[0],0));G.train=true;if(G.dummy===3){b.ctl.lv=.5;b.ctl.fight=true}}
  else if(a==='mapstart'){mapIdx=0;mapPrev=null;renderMap()}
  else if(a==='mapreset'){padMap={...DEFPAD};save('hb_padmap',padMap);mapIdx=-1;renderMap()}}
-G.diff=load('hb_diff',{d:1}).d;G.stageSel=load('hb_stage2',{s:3}).s;if(G.stageSel>3)G.stageSel=3;G.outfit=load('hb_outfit2',{o:2}).o;if(!(G.outfit>=0&&G.outfit<=2))G.outfit=2;$('outfitbtn').textContent='Hakan look: '+OUTFIT_N[G.outfit];$('stagebtn').textContent='Stage: '+STAGE_N[G.stageSel];G.voice=load('hb_sound',{on:true}).on;$('musbtn').textContent='Announcer: '+(G.voice?'On':'Off');$('diffbtn').textContent='CPU level: '+DIFF[G.diff][0];
+G.diff=load('hb_diff',{d:1}).d;G.stageSel=load('hb_stage2',{s:3}).s;if(G.stageSel>3)G.stageSel=3;G.outfit=load('hb_outfit2',{o:2}).o;if(!(G.outfit>=0&&G.outfit<=2))G.outfit=2;$('outfitbtn').textContent='Hakan look: '+OUTFIT_N[G.outfit];G.wlook=load('hb_wlook',{o:1}).o?1:0;$('wlookbtn').textContent='Warden look: '+(G.wlook?'3D Model':'Toon');$('stagebtn').textContent='Stage: '+STAGE_N[G.stageSel];G.voice=load('hb_sound',{on:true}).on;$('musbtn').textContent='Announcer: '+(G.voice?'On':'Off');$('diffbtn').textContent='CPU level: '+DIFF[G.diff][0];
 // training "fight back": CPU ignores dummy modes when fight flag set
 const _think=CPU.prototype.think;CPU.prototype.think=function(){if(this.fight){const t=G.train;G.train=false;const r=_think.call(this);G.train=t;return r}return _think.call(this)};
 
