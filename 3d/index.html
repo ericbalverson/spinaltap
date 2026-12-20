@@ -238,6 +238,7 @@ const P={
 P.hammerUp={t:-8,bua:178,bfa:215,fua:60,ffa:165,bth:-14,bsh:-6,fth:22,fsh:6,hy:8,tw:.1};
 P.hammer={t:24,bua:62,bfa:58,fua:40,ffa:150,bth:-24,bsh:-8,fth:32,fsh:8,hy:28,tw:.4};
 P.shoulder={t:26,bua:35,bfa:160,fua:25,ffa:165,bth:-30,bsh:-12,fth:42,fsh:12,hy:-45,tw:-.25};
+P.hitLow={t:16,bua:30,bfa:120,fua:40,ffa:130,bth:-8,bsh:-40,fth:44,fsh:-22,lean:.12};
 P.fch={t:4,bua:35,bfa:150,fua:55,ffa:165,bth:-12,bsh:-6,fth:82,fsh:-12};
 P.lrhc={t:2,bua:55,bfa:165,fua:45,ffa:150,bth:-6,bsh:-8,fth:30,fsh:-65,tw:.35,lean:.2,hy:-35,fab:45};
 P.lrh={t:4,bua:60,bfa:170,fua:20,ffa:110,bth:-8,bsh:-10,fth:24,fsh:12,tw:.5,lean:.4,hy:-60,fab:72};
@@ -263,7 +264,7 @@ const MV={
  '44':{n:'Twin roundhouse',s:15,a:4,r:26,dmg:16,lvl:'m',hb:[20,118,68,120],kd:1,kb:6,bs:16,bp:9,pose:'rh',pre:'rhc'},
  'f1':{n:'Spark Elbow',s:12,a:3,r:18,dmg:13,lvl:'m',hb:[10,82,85,140],hs:20,hp:6,bs:12,bp:8,pose:'elbow',lunge:25,next:{RP:'f12'}},
  'f12':{n:'Spark Elbow, uppercut',s:13,a:3,r:24,dmg:14,lvl:'m',hb:[15,88,80,175],launch:12,kb:1.4,bs:18,bp:5,pose:'luppr'},
- 'f2':{n:'Overhand',s:16,a:4,r:22,dmg:18,lvl:'m',hb:[20,108,90,150],hs:22,hp:8,bs:14,bp:10,pose:'overhand',lunge:35,kdc:1,toSt:'gl'},
+ 'f2':{n:'Overhand',s:16,a:4,r:22,dmg:18,lvl:'m',hb:[20,108,90,150],hs:22,hp:8,bs:14,bp:10,pose:'overhand',lunge:35,cs:1,toSt:'gl'},
  'f3':{n:'Front kick',s:14,a:4,r:20,dmg:14,lvl:'m',hb:[20,118,70,125],hs:18,hp:10,bs:12,bp:12,pose:'frontk',lunge:15,pre:'fch'},
  'f4':{n:'Axe Kick',s:20,a:4,r:24,dmg:20,lvl:'m',hb:[20,115,60,175],kd:1,kb:2,bs:14,bp:6,pose:'axek',lunge:20,pre:'axc'},
  'fp':{n:'Lunge Punch',s:16,a:4,r:26,dmg:18,lvl:'m',hb:[15,108,85,140],kd:1,kb:12,bs:18,bp:14,pose:'palm',lunge:20},
@@ -319,7 +320,7 @@ const SEG={stance:[.15,.15,.15],guard:sg(oBAG,.15,.15,.15),duck:sg(oB,2.85,2.85,
 for(const [seg,ids] of Object.entries({jab:['1','df1'],jab2:['11'],cross:['2','12'],cross2:['112'],jab3:['gl1'],cross3:['df12'],rhook:['b21'],lhook:['21','121','ss1'],rbody:['b2'],kick:['4','124','34','df4','gl4'],lunge:['ff2'],bigHook:['cd1','f2'],riseUp:['ws2','gl2'],riseJab:['ws1'],rearStraight:['over'],lungeJab:['fp']}))for(const id of ids)MV[id].mo=seg;
 const WARDEN_MV={'1':{n:'Servo Jab'},'2':{n:'Piston Straight'},'11':{n:'Servo Jab x2'},'12':{n:'Jab, piston straight'},'3':{n:'Servo Mid Kick'},'4':{n:'Steel High Kick'},'44':{n:'Twin Turbine Kick'},
  'df2':{n:'Hydraulic Uppercut'},'db4':{n:'Floor Sweep'},'df1':{n:'Taser Poke',hs:26},
- 'f2':{n:'Hammer Arm',s:20,a:4,r:26,dmg:22,lvl:'m',hb:[15,115,80,170],kd:1,kb:4,bs:14,bp:8,pose:'hammer',pre:'hammerUp',mo:null,lunge:12},
+ 'f2':{n:'Hammer Arm',s:20,a:4,r:26,dmg:22,lvl:'m',hb:[15,115,80,170],kd:0,cs:1,hs:24,kb:4,bs:14,bp:8,pose:'hammer',pre:'hammerUp',mo:null,lunge:12},
  'b1':{n:'Shield Bash',s:16,a:6,r:24,dmg:14,lvl:'m',hb:[0,100,60,150],armor:1,lunge:28,kb:10,hs:20,hp:14,bs:14,bp:16,pose:'shoulder',mo:null,next:null},
  'ff2':{n:'Jet Ram'}};
 const PAIRABLE=new Set(['1','2','3','4','f1','f2','f3','f4','b1','b2','b3','b4','d1','d2','d3','d4','df1','df3','df4','db4']);
@@ -372,7 +373,8 @@ class F{
  dist(op){return Math.hypot(op.x-this.x,op.z-this.z)}
  fwd(v){this.x+=this.fx*v;this.z+=this.fz*v}
  hurtR(){return .26*this.ch.gs}
- hurtY(){if(this.inv>0||this.st==='getup'||this.st==='thrown'||this.st==='locked'||this.st==='crumple')return null;const s=this.ch.gs;
+ hurtY(){if(this.inv>0||this.st==='getup'||this.st==='thrown'||this.st==='locked'||(this.st==='crumple'&&this.ko))return null;const s=this.ch.gs;
+  if(this.st==='crumple')return[0,1.0*s];
   if(this.st==='air'||this.st==='jump')return[this.y+.1,this.y+.9];
   if(this.st==='splat')return[this.y,this.y+1.6*s];
   if(this.st==='down')return[0,.28];
@@ -541,7 +543,7 @@ class F{
   if(st==='attack'){const m=this.mv,ap=P[m.pose]||P.idle,t=this.t,base=m.crouch?P.crouch:P.idle;
    const sm=x=>x*x*(3-2*x);if(t<=m.s&&m.pre){const k=t/m.s,pp=P[m.pre];this.dp=mix(this.dp,k<.6?mix(base,pp,sm(k/.6)):mix(pp,ap,sm((k-.6)/.4)),.6)}else if(t<=m.s)this.dp=mix(this.dp,mix(base,ap,sm(m.s?t/m.s:1)),.6);else if(t<=m.s+m.a)this.dp=mix(this.dp,ap,.7);else this.dp=mix(this.dp,mix(ap,base,sm(clamp((t-m.s-m.a)/Math.max(1,m.r*.8),0,1))),.5);return}
   this.fwOn=false;
-  if(st==='crouch'||st==='roll')tgt=P.crouch;else if(st==='block')tgt=this.guard==='low'?P.cblock:P.block;else if(st==='hit'||st==='splat')tgt=P.hit;else if(st==='jump')tgt=this.jk?P.jk:P.jump;else if(st==='thrown')tgt=P.hit;else if(['air','down','ko','locked'].includes(st))tgt=P.air;else if(st==='throwing')tgt=P[this.thrPose||'grab'];else if(st==='super')tgt=P[this.superPose||'cross'];else if(st==='win')tgt=P.win;else if(st==='dash')tgt=P.cross;else if(st==='gl')tgt=P.glitch;else if(st==='cd')tgt=P.cd;else if(st==='run')tgt=P.run;
+  if(st==='crouch'||st==='roll')tgt=P.crouch;else if(st==='block')tgt=this.guard==='low'?P.cblock:P.block;else if(st==='hit'||st==='splat')tgt=P[this.hitPose]||P.hit;else if(st==='jump')tgt=this.jk?P.jk:P.jump;else if(st==='thrown')tgt=P.hit;else if(['air','down','ko','locked'].includes(st))tgt=P.air;else if(st==='throwing')tgt=P[this.thrPose||'grab'];else if(st==='super')tgt=P[this.superPose||'cross'];else if(st==='win')tgt=P.win;else if(st==='dash')tgt=P.cross;else if(st==='gl')tgt=P.glitch;else if(st==='cd')tgt=P.cd;else if(st==='run')tgt=P.run;
   if(st==='run'){tgt={...P.run};const s=Math.sin(this.walkT);tgt.fth+=s*40;tgt.bth-=s*40;tgt.fsh+=s*30-20;tgt.bsh-=s*30+20;tgt.fua+=s*40;tgt.bua-=s*40}
   if(st==='gl'){tgt={...P.glitch};const s=Math.sin(this.walkT);tgt.fth+=s*10;tgt.bth-=s*10;tgt.t+=Math.sin(G.frame/9)*3}
   if(st==='walk'||st==='swalk'||st==='ss'){tgt={...P.idle};if(st==='swalk')this.walkT+=.028*13/this.ch.sc}
@@ -573,14 +575,16 @@ function hitTest(att,def,m){
  const scale=def.combo>0?Math.max(.3,1-.12*def.combo):1;
  const dmg=Math.max(1,Math.round(m.dmg*att.ch.dm*scale*(counter?1.25:1)*(att.heatT>0?1.1:1)));
  if(def.st==='attack'&&def.mv&&def.mv.armor&&def.t<=def.mv.s+def.mv.a&&def.hp>dmg){applyDmg(att,def,dmg,false);spark(hp,'#ff8a2a',14);hitFx(hp,'#ffb13d',.8);snd('hit');G.hitstop=6;msg('ARMOR','#ff8a2a',30,24);return true}
- const wasAir=def.st==='air'||def.st==='jump'||def.st==='splat';
+ const wasAir=def.st==='air'||def.st==='jump'||def.st==='splat'||def.st==='crumple';
  def.wasCrouch=def.crouching();
  applyDmg(att,def,dmg,true);def.mv=null;def.jk=null;def.fwOn=false;def.yaw=att.atkYaw+Math.PI;
  const kv=(v)=>{def.vx=fx*v*U;def.vz=fz*v*U};
  if(wasAir){def.st='air';def.vy=Math.max(.03,.07-def.combo*.0045);kv(1.6);def.y=Math.max(def.y,.01)}
  else if(m.launch){def.st='air';def.vy=m.launch*U;kv(m.kb||1.5);def.y=.01;msg('LAUNCH!','#ff3d8b',36,30)}
+ else if(counter&&m.cs&&!def.ko){def.st='crumple';def.t=0;def.y=0;def.crMo='koStun';kv(1);msg('CRUMPLE!','#ff8a2a',40,36)}
  else if(m.kd||(counter&&m.kdc)||def.ko&&m.launch){def.st='air';def.vy=def.ko?.08:.055;kv(m.kb||5);def.y=.01}
- else{def.st='hit';def.t=(m.hs||16)+(counter?8:0);kv(m.hp||4)}
+ else{def.st='hit';def.t=(m.hs||16)+(counter?8:0);kv((m.hp||4)*(counter?1.6:1))}
+ def.hitPose=m.lvl==='l'?'hitLow':null;
  def.hitMo=null;
  if(def.ko&&!wasAir&&!m.launch){def.st='crumple';def.t=0;def.y=0;def.crMo=att.wins>=1?'koDie':'koStun';kv(2.5)}
  else if(def.ko&&def.st!=='air'){def.st='air';def.vy=.08;kv(6);def.y=.01}
@@ -670,7 +674,7 @@ function step(){
  if(G.hitstop>0){G.hitstop--;return}
  const order=G.frame%2?[a,b]:[b,a];
  for(const f of order){const op=f===a?b:a;if(f.slowT>0){f.slowT--;if(G.frame%2)continue}
-  if(G.phase==='fight'||['air','attack','super','throwing','splat'].includes(f.st))f.update(op);else{f.dhp=f.dhp>f.hp?f.dhp-.6:f.hp;if(f.st==='hit'||f.st==='block'){f.t--;if(f.t<=0)f.st='idle'}}}
+  if(G.phase==='fight'||['air','attack','super','throwing','splat','crumple'].includes(f.st))f.update(op);else{f.dhp=f.dhp>f.hp?f.dhp-.6:f.hp;if(f.st==='hit'||f.st==='block'){f.t--;if(f.t<=0)f.st='idle'}}}
  projectiles();
  const dx=b.x-a.x,dz=b.z-a.z,dd=Math.hypot(dx,dz)||.001,min=.68*(a.ch.gs+b.ch.gs)/2;
  if(dd<min&&!['thrown','locked'].includes(a.st)&&!['thrown','locked'].includes(b.st)&&Math.abs(a.y-b.y)<.9){const push=(min-dd)/2;a.x-=dx/dd*push;a.z-=dz/dd*push;b.x+=dx/dd*push;b.z+=dz/dd*push}
