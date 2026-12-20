@@ -232,9 +232,13 @@ const SFXB={wP:['punch_short_whoosh_16','punch_short_whoosh_30','punch_long_whoo
  ko:['face_hit_finisher_19','face_hit_finisher_40','face_hit_finisher_61','face_hit_finisher_73','body_hit_finisher_23','body_hit_finisher_27','body_hit_finisher_52'],blS:['block_small_69','block_small_73'],blM:['block_medium_09','block_medium_25'],blL:['block_large_59','block_large_71'],
  metal:['metal_punch_06'],metalKO:['metal_punch_finisher_07'],fire:['fire_punch_02'],fireKO:['fire_punch_finisher_06'],roll:['somersault_01','somersault_10']};
 const SFX={};let sfxBus=null;
-function loadSfx(){if(!AC||sfxBus||TEST)return;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6500;const g=AC.createGain();g.gain.value=.8;lp.connect(g);g.connect(AC.destination);sfxBus=lp;
+function loadSfx(){if(!AC||sfxBus||TEST)return;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;const cmp=AC.createDynamicsCompressor();cmp.threshold.value=-14;cmp.ratio.value=4;cmp.attack.value=.002;cmp.release.value=.12;const g=AC.createGain();g.gain.value=.85;lp.connect(cmp);cmp.connect(g);g.connect(AC.destination);sfxBus=lp;
  for(const [k,list] of Object.entries(SFXB))SFX[k]=[],list.forEach(n=>fetch('sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>SFX[k].push(buf)).catch(()=>{}))}
-function sfx(k,vol=1,rate=1){if(!AC||TEST||!sfxBus)return false;const L=SFX[k];if(!L||!L.length)return false;const src=AC.createBufferSource();src.buffer=L[Math.random()*L.length|0];src.playbackRate.value=rate*(.95+Math.random()*.1);
+// the fight's sound "colour" drifts: every few hits the base pitch moves to a new step, combos climb, so long fights don't repeat
+const SFXC={base:1,n:0,last:{}};const SFXSTEPS=[.9,.94,.97,1,1.03,1.06,1.1];
+function sfxDrift(){SFXC.n++;if(SFXC.n%7===0||Math.random()<.06){let b;do b=SFXSTEPS[Math.random()*SFXSTEPS.length|0];while(b===SFXC.base);SFXC.base=b}}
+function sfx(k,vol=1,rate=1){if(!AC||TEST||!sfxBus)return false;const L=SFX[k];if(!L||!L.length)return false;const src=AC.createBufferSource();let i=Math.random()*L.length|0;if(L.length>1&&i===SFXC.last[k])i=(i+1+(Math.random()*(L.length-1)|0))%L.length;SFXC.last[k]=i;src.buffer=L[i];
+ const hitBank=/^(fS|fL|bS|bL|metal|blS|blM|blL)$/.test(k);if(hitBank)sfxDrift();src.playbackRate.value=rate*(hitBank?SFXC.base:1)*(.94+Math.random()*.12);
  const g=AC.createGain();g.gain.value=vol;src.connect(g);g.connect(sfxBus);src.start();return true}
 function snd(k){if(!AC||TEST)return;try{const S={hit:[200,60,.12,'square',.2],heavy:[140,40,.2,'square',.25],thud:[95,32,.22,'sine',.35],servo:[380,820,.08,'sawtooth',.035],step:[150,70,.05,'sine',.05],stepH:[90,40,.08,'triangle',.07],block:[700,520,.06,'triangle',.15],whiff:[320,180,.05,'sine',.08],ko:[160,30,.8,'sawtooth',.25],sup:[180,1400,.5,'sawtooth',.18],sel:[700,950,.05,'square',.1],proj:[900,300,.18,'triangle',.15],brk:[500,900,.12,'square',.15]}[k];if(!S)return;
  const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=S[3];o.connect(g);g.connect(AC.destination);o.frequency.setValueAtTime(S[0],t);o.frequency.exponentialRampToValueAtTime(S[1],t+S[2]);g.gain.setValueAtTime(S[4],t);g.gain.exponentialRampToValueAtTime(.001,t+S[2]);o.start(t);o.stop(t+S[2]+.03)}catch(e){}}
@@ -710,7 +714,7 @@ function hitTest(att,def,m){
  if(counter){msg('COUNTER HIT','#fff36b',34,40);G.flash=Math.max(G.flash,5)}
  if(m.volt){spark(hp,'#19d3ff',24);spark(hp,'#b6ff2e',16);msg('VOLTAGE!','#19d3ff',40,34)}
  hitFx(hp,m.volt?'#19d3ff':counter?'#fff36b':dmg>13?'#ffb13d':'#ffffff',(dmg>13||counter?1.15:.75)*(m.volt?1.3:1));
- G.hitstop=dmg>13?9:6;shakeIt(dmg>13?8:4);spark(hp,dmg>13?'#fff36b':'#ffffff',dmg>13?18:11);{const big=dmg>13||counter,face=m.lvl==='h',metal=att.key==='warden'&&Math.random()<.5;if(!(metal?sfx('metal',.8):sfx(face?(big?'fL':'fS'):(big?'bL':'bS'),big?.9:.75)))snd(big?'heavy':'hit')}
+ G.hitstop=dmg>13?9:6;shakeIt(dmg>13?8:4);spark(hp,dmg>13?'#fff36b':'#ffffff',dmg>13?18:11);{const big=dmg>13||counter,face=m.lvl==='h',metal=att.key==='warden'&&Math.random()<.5,r=(1+.03*Math.min(def.combo||0,8))*(big?.95:1.03)*(def.hp<def.ch.hp*.25?.95:1);if(!(metal?sfx('metal',.8,r):sfx(face?(big?'fL':'fS'):(big?'bL':'bS'),big?.9:.75,r)))snd(big?'heavy':'hit')}
  return true}
 
 /* ---------- CPU ---------- */
