@@ -400,7 +400,7 @@ class F{
    case'gl':this.t++;this.faceTo(op);if(this.attacks(c,d,op))break;
     if(d===4||this.t>70){this.st='idle';break}if(d===8||d===2){if(this.prevD!==d){this.st='ss';this.t=16;this.ssDir=d===8?1:-1}this.prevD=d;break}this.prevD=d;
     if(d===6){this.fwd(.035);this.walkT+=.3}break;
-   case'ss':this.t--;this.side3(op,this.ssDir*(.02+this.t*.0045));if(this.t<=0)this.st=(d===8&&this.ssDir===1)?'swalk':'idle';else if(this.t<10&&this.attacks(c,d,op))return;break;
+   case'ss':this.t--;this.walkT+=Math.PI/16*this.ssDir;this.side3(op,this.ssDir*(.02+this.t*.0045));if(this.t<=0)this.st=(d===8&&this.ssDir===1)?'swalk':'idle';else if(this.t<10&&this.attacks(c,d,op))return;break;
    case'throwing':this.throwing(op);break;
    case'super':this.superRun(op);break;
   }
@@ -425,7 +425,7 @@ class F{
   if(d===4&&this.tapTwice(4)){this.st='bdash';this.t=16;this.inv=6;return}
   const tv=d===6?this.ch.walk*U:d===4?-this.ch.back*U:0;this.wv=lerp(this.wv||0,tv,.22);
   if(Math.abs(this.wv)>.0004)this.fwd(this.wv);else this.wv=0;
-  this.walkT+=this.wv*80;
+  this.walkT+=this.wv*13/this.ch.sc;
   if(d===6){this.st='walk';this.guard='none';return}
   if(d===4){this.st='walk';this.guard='stand';return}
   this.st=Math.abs(this.wv)>.004?'walk':'idle';this.guard='stand'}
@@ -508,9 +508,8 @@ class F{
  crLen(){const S=SEG[this.crMo];return Math.round((S[2]-S[0])*60/(this.crMo==='koDie'?1.5:1))}
  moWeights(){const st=this.st;let hip=0,up=0,lo=0;
   if(st==='attack'&&this.mv&&this.mv.mo){const m=this.mv,T=this.t,tot=m.s+m.a+m.r;hip=up=lo=clamp(Math.min(T/3,(tot-T)/6),0,1)}
-  else if(st==='idle'){hip=up=lo=.85;this.moT=this.idleT()}
-  else if(st==='walk'||st==='swalk'||st==='ss'){hip=.35;up=.75;lo=0;this.moT=this.idleT()}
-  else if(st==='hit'&&this.hitMo){const S=SEG[this.hitMo],D=Math.max(6,this.hitDur||16),e=D-this.t,a=D*.3;this.moT=e<a?lerp(S[0],S[1],e/a):lerp(S[1],S[2],clamp((e-a)/(D-a),0,1));const w=clamp(this.t/5,0,1);hip=up=w;lo=w*.6}
+  else if(st==='idle'||st==='walk'||st==='swalk'||st==='ss'){hip=up=lo=.85;this.moT=this.idleT()}
+  else if(st==='hit'&&this.hitMo){const S=SEG[this.hitMo],D=Math.max(6,this.hitDur||16),e=D-this.t,a=D*.3;this.moT=e<a?lerp(S[0],S[1],e/a):lerp(S[1],S[2],clamp((e-a)/(D-a),0,1));const w=clamp(this.t/5,0,1);hip=up=lo=w}
   else if(st==='crumple'){const S=SEG[this.crMo],len=this.crLen();this.moT=lerp(S[0],S[2],clamp(this.t/len,0,1));hip=up=lo=1}
   else if(st==='block'){if(this.guard==='low'){hip=up=lo=.75;this.moT=SEG.duck[0]}else{hip=.5;up=.85;this.moT=SEG.guard[0]}}
   else if(st==='crouch'||st==='cd'){hip=up=lo=.8;this.moT=SEG.duck[0]}
@@ -524,8 +523,8 @@ class F{
   if(st==='crouch'||st==='roll')tgt=P.crouch;else if(st==='block')tgt=this.guard==='low'?P.cblock:P.block;else if(st==='hit'||st==='splat')tgt=P.hit;else if(st==='jump')tgt=this.jk?P.jk:P.jump;else if(st==='thrown')tgt=P.hit;else if(['air','down','ko','locked'].includes(st))tgt=P.air;else if(st==='throwing')tgt=P[this.thrPose||'grab'];else if(st==='super')tgt=P[this.superPose||'cross'];else if(st==='win')tgt=P.win;else if(st==='dash')tgt=P.cross;else if(st==='gl')tgt=P.glitch;else if(st==='cd')tgt=P.cd;else if(st==='run')tgt=P.run;
   if(st==='run'){tgt={...P.run};const s=Math.sin(this.walkT);tgt.fth+=s*40;tgt.bth-=s*40;tgt.fsh+=s*30-20;tgt.bsh-=s*30+20;tgt.fua+=s*40;tgt.bua-=s*40}
   if(st==='gl'){tgt={...P.glitch};const s=Math.sin(this.walkT);tgt.fth+=s*10;tgt.bth-=s*10;tgt.t+=Math.sin(G.frame/9)*3}
-  if(st==='walk'||st==='swalk'||st==='ss'){tgt={...P.idle};const s=Math.sin(this.walkT+=st==='walk'?0:.3);tgt.fth+=s*16;tgt.bth-=s*16;tgt.fsh-=Math.max(0,s)*10;tgt.bsh-=Math.max(0,-s)*10}
-  if(st==='idle'){tgt={...P.idle};const br=Math.sin(G.frame/14);tgt.t+=br*2.5;tgt.fth+=br*3;tgt.bth-=br*2;tgt.fua+=br*3;tgt.bua+=br*2}
+  if(st==='walk'||st==='swalk'||st==='ss'){tgt={...P.idle};if(st==='swalk')this.walkT+=.028*13/this.ch.sc}
+  if(st==='idle'){tgt={...P.idle};const br=Math.sin(G.frame/14);tgt.t+=br*1.5;tgt.fua+=br*3;tgt.bua+=br*2}
   this.dp=mix(this.dp,tgt,st==='super'?.7:st==='hit'||st==='block'?.5:.28)}
 }
 function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d}
@@ -796,6 +795,7 @@ const MOCAP={"fps":30,"n":999,"offs":[0,141,239,380,480,536,707,760,934],"q":[0.
 const MOQ=[];for(let i=0;i<MOCAP.n;i++){const fr=[];for(let j=0;j<11;j++){const o=(i*11+j)*4;fr.push(new THREE.Quaternion(MOCAP.q[o],MOCAP.q[o+1],MOCAP.q[o+2],MOCAP.q[o+3]).normalize())}MOQ.push(fr)}
 const _mq=new THREE.Quaternion();
 function moH(t){const fr=clamp(t*MOCAP.fps,0,MOCAP.n-1.001),i=Math.floor(fr);return lerp(MOCAP.h[i],MOCAP.h[i+1],fr-i)}
+const _sq=new THREE.Quaternion(),_vx=new THREE.Vector3(1,0,0),_vz=new THREE.Vector3(0,0,1);
 function moSample(t,j){const fr=clamp(t*MOCAP.fps,0,MOCAP.n-1.001),i=Math.floor(fr);return _mq.copy(MOQ[i][j]).slerp(MOQ[i+1][j],fr-i)}
 /* ---------- fighter models (cel-shaded) ---------- */
 const GRAD=(()=>{const d=new Uint8Array([95,95,95,255,175,175,175,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t})();
@@ -941,6 +941,13 @@ function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
  m.lL.hp.rotation.set(-p.fth*DEG,0,.05);m.lL.kn.rotation.x=-(p.fsh-p.fth)*DEG;
  m.lB.hp.rotation.set(-p.bth*DEG,0,-.05);m.lB.kn.rotation.x=-(p.bsh-p.bth)*DEG;
  if(f.moW&&f.moW.some(w=>w>.01)){const J=[m.hips,m.torso,m.neck,m.lead.sh,m.lead.el,m.back.sh,m.back.el,m.lL.hp,m.lL.kn,m.lB.hp,m.lB.kn];for(let j=0;j<11;j++)if(f.moW[j]>.01)J[j].quaternion.slerp(moSample(f.moT,j),f.moW[j])}
+ {const walk=f.st==='walk',side=f.st==='swalk'||f.st==='ss';if(walk)f.strideM='w';else if(side)f.strideM='s';
+  f.strideA=lerp(f.strideA||0,walk?clamp(Math.abs(f.wv)/(f.ch.walk*U),0,1):side?1:0,.2);const A=f.strideA;
+  if(A>.002){const s=Math.sin(f.walkT),c=Math.cos(f.walkT)*Math.sign(f.wv||1);
+   if(f.strideM==='w'){_sq.setFromAxisAngle(_vx,-s*.32*A);m.lL.hp.quaternion.premultiply(_sq);_sq.setFromAxisAngle(_vx,s*.32*A);m.lB.hp.quaternion.premultiply(_sq);
+    _sq.setFromAxisAngle(_vx,Math.max(0,c)*.6*A);m.lL.kn.quaternion.premultiply(_sq);_sq.setFromAxisAngle(_vx,Math.max(0,-c)*.6*A);m.lB.kn.quaternion.premultiply(_sq)}
+   else{const lf=Math.abs(s);_sq.setFromAxisAngle(_vz,s*.18*A);m.lL.hp.quaternion.premultiply(_sq);m.lB.hp.quaternion.premultiply(_sq);
+    _sq.setFromAxisAngle(_vx,-lf*.25*A);m.lL.hp.quaternion.premultiply(_sq);_sq.setFromAxisAngle(_vx,lf*.5*A);m.lL.kn.quaternion.premultiply(_sq)}}}
  const lying=['air','down','ko','thrown','locked'].includes(f.st);
  m.hips.position.y=.95;m.tilt.rotation.set(0,0,0);m.tilt.position.y=0;m.body.position.y=0;
  if(f.st==='thrown'&&f.tAng!==undefined){m.tilt.position.y=.95;m.body.position.y=-.95;m.tilt.rotation.x=f.tAng}
@@ -1065,7 +1072,7 @@ function loop(now){acc+=Math.min(100,now-last);last=now;
  if(G.mode!=='fight')G.frame++;
  if(R3)R3.draw();hud();requestAnimationFrame(loop)}
 addEventListener('gamepadconnected',statusTick);
-showOv('title');
+showOv('title');window.__dbg={G,step,poseModel,MV,SEG};
 if(TEST){const out=[];window.onerror=(m,s,l)=>{out.push('ERR '+m+' line '+l)};
  try{G.diff=1;startMatch('cpu');const seen={};let n=0,ss=0;
   while(n<60*60*8&&G.phase!=='end'){step();for(const f of G.p){if(f.st==='attack')seen[f.key+':'+f.mid]=1;seen['st:'+f.st]=1;if(f.st==='ss')ss++}n++}
