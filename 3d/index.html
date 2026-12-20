@@ -67,6 +67,7 @@ th{font-size:13px;color:#5b4a6e}
   <button data-act="cpu">Versus CPU</button>
   <button data-act="diff" id="diffbtn">CPU level: Normal</button>
   <button data-act="vs">2 players</button>
+  <button data-act="watch">CPU vs CPU (watch)</button>
   <button data-act="train">Training</button>
   <button data-act="setup">Button setup</button>
   <button data-act="moves">Move list and controls</button>
@@ -605,11 +606,12 @@ class CPU{constructor(me,op,lv){this.me=me;this.op=op;this.lv=lv;this.q=[];this.
 
 /* ---------- match flow ---------- */
 function startMatch(mode){
- G.mode='fight';G.mode2p=mode==='vs';G.train=mode==='train';G.round=1;G.winner=null;G.lastMode=mode;G.dummy=0;$('dummybtn').textContent='Dummy: Stand';
+ G.mode='fight';G.mode2p=mode==='vs';G.train=mode==='train';G.watch=mode==='watch';G.watchCtl=G.watch?new Ctl(srcP1):null;G.round=1;G.winner=null;G.lastMode=mode;G.dummy=0;$('dummybtn').textContent='Dummy: Stand';
  const a=new F('hakan',-1),b=new F('warden',1);G.p=[a,b];
  a.ctl=new Ctl(srcP1);
  b.ctl=mode==='vs'?new Ctl(srcP2):new CPU(b,a,G.train?0:DIFF[G.diff][1]);
  if(TEST)a.ctl=new CPU(a,b,.6);
+ if(G.watch)a.ctl=new CPU(a,b,DIFF[G.diff][1]);
  if(R3)R3.setup();
  if(!TEST&&!G.train&&!location.hash.startsWith('#shot')){G.mode='vs';G.vsT=170;showOv('vs');const v=$('vs');v.classList.remove('go');void v.offsetWidth;v.classList.add('go');say('Hakan. Versus. Warden Nine.');return}
  beginFight()}
@@ -620,7 +622,8 @@ function startRound(){G.p.forEach(f=>f.reset());G.proj.forEach(p=>R3&&R3.dropPro
 function step(){
  G.frame++;
  for(const f of G.p)f.ctl.poll();
- if(!TEST&&(G.p[0].ctl.cur.pr.START||(G.mode2p&&G.p[1].ctl.cur.pr.START))){openPause();return}
+ if(G.watchCtl)G.watchCtl.poll();
+ if(!TEST&&(G.p[0].ctl.cur.pr.START||(G.watchCtl&&G.watchCtl.cur.pr.START)||(G.mode2p&&G.p[1].ctl.cur.pr.START))){openPause();return}
  if(G.slowmo>0){G.slowmo--;if(G.slowmo%3){G.shake*=.9;return}}
  G.msgs.forEach(m=>m.life--);G.msgs=G.msgs.filter(m=>m.life>0);
  G.parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.z+=p.vz;p.vy-=.003*(p.g===undefined?1:p.g);p.life--});G.parts=G.parts.filter(p=>p.life>0);
@@ -999,6 +1002,7 @@ function hud(){ctx.clearRect(0,0,W,H);if(G.mode!=='fight'||G.p.length<2)return;
   ctx.save();ctx.translate(W/2,46);ctx.beginPath();for(let i=0;i<6;i++){const t=Math.PI/6+i*Math.PI/3;ctx.lineTo(Math.cos(t)*40,Math.sin(t)*40)}ctx.closePath();ctx.fillStyle='rgba(10,6,14,.92)';ctx.fill();ctx.strokeStyle='#c9a24a';ctx.lineWidth=2;ctx.stroke();ctx.restore();
   const tm=G.train?'∞':Math.ceil(Math.max(0,G.timer)/60);ctx.fillStyle=!G.train&&G.timer<600?'#ff5a4a':'#fff';ctx.font='34px Bungee, Impact, sans-serif';ctx.textAlign='center';ctx.fillText(tm,W/2,60)}
  for(const m of G.msgs){const k=m.life/m.max,s=m.s*(k>.85?1+(k-.85)*3:1);ctx.font='italic '+s+'px Bungee, Impact, sans-serif';ctx.textAlign='center';ctx.lineWidth=Math.max(6,s/9);ctx.strokeStyle='#0b0610';ctx.globalAlpha=Math.min(1,m.life/10);const y=H*.44;ctx.strokeText(m.t,W/2,y);const g=ctx.createLinearGradient(0,y-s*.8,0,y);g.addColorStop(0,'#ffffff');g.addColorStop(.55,m.c);g.addColorStop(1,m.c);ctx.fillStyle=g;ctx.fillText(m.t,W/2,y)}ctx.globalAlpha=1;
+ if(G.watch){ctx.font='14px Nunito, sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('CPU vs CPU · Enter to pause',W/2,100);G.p.forEach((f,i)=>{if(f.st==='attack'&&f.mv&&f.mv.n){f.lmv=f.mv.n;f.lmvT=60}if(f.lmvT>0){f.lmvT--;const x=i?W-60:60;ctx.font='italic 22px Bungee, Impact, sans-serif';ctx.textAlign=i?'right':'left';ctx.lineWidth=6;ctx.strokeStyle='#0b0610';ctx.strokeText(f.lmv,x,130);ctx.fillStyle=i?'#ff9a7a':'#b6ff2e';ctx.fillText(f.lmv,x,130)}})}
  if(G.train){const bf=a.buf,rows=[];for(let i=bf.length-1;i>=0&&rows.length<10;i--){const e=bf[i];const bs=['LP','RP','LK','RK'].map((k,j)=>e.pr[k]?j+1:'').join('');const o=['SYNC','REWIND','OVER','THROW'].filter(k=>e.pr[k]).join(' ');if(bs||o)rows.push((ARW[e.d]||'')+' '+bs+' '+o)}
   if(rows.length){ctx.fillStyle='rgba(18,10,28,.6)';ctx.fillRect(20,150,170,rows.length*24+16)}ctx.fillStyle='#b6ff2e';ctx.font='16px Nunito, sans-serif';ctx.textAlign='left';rows.forEach((r,i)=>ctx.fillText(r,32,174+i*24));
   if(a.st==='attack'&&a.mv&&a.mv.n){G.lastMv=a.mv.n;G.lastMvT=90}if(G.lastMvT>0){G.lastMvT--;ctx.font='italic 26px Bungee, Impact, sans-serif';ctx.textAlign='center';ctx.lineWidth=6;ctx.strokeStyle='#0b0610';ctx.strokeText(G.lastMv,W/2,130);ctx.fillStyle='#b6ff2e';ctx.fillText(G.lastMv,W/2,130)}
@@ -1014,7 +1018,7 @@ function openPause(){G.paused=true;$('dummybtn').hidden=!G.train;showOv('pause')
 const DUM=['Stand','Crouch','Block','Fight back'];
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;ensureAudio();snd('sel');act(b.dataset.act)});
 function act(a){
- if(a==='cpu')startMatch('cpu');else if(a==='vs')startMatch('vs');else if(a==='train')startMatch('train');
+ if(a==='cpu')startMatch('cpu');else if(a==='vs')startMatch('vs');else if(a==='train')startMatch('train');else if(a==='watch')startMatch('watch');
  else if(a==='diff'){G.diff=(G.diff+1)%3;$('diffbtn').textContent='CPU level: '+DIFF[G.diff][0];save('hb_diff',{d:G.diff})}
  else if(a==='moves')pushOv('moves');else if(a==='setup'){pushOv('setup');mapIdx=-1;renderMap()}
  else if(a==='back')popOv();

@@ -38,6 +38,6 @@ Keyboard: WASD to move. U, I, J and K are 1 to 4. L is throw, O is Spine Sync, H
 - Blocking: stand still or hold back to block highs and mids. Crouch to block lows and duck highs.
 - Strings (1,1,2 / 1,2,4 / 2,3), launcher into juggles (↘+2), sweep, Glitch Dash (→→+2), Byte Bite projectile (↓↘→+1), Firewall parry (←+3+4), and throws with breaks (press 1 or 2 when grabbed).
 - NL-7 meter: 7 spine lights. Spine Sync slows the opponent (3 lights), Ctrl+Z rewinds one second (1 light), and NL-7 Overclock is the super (7 lights, or once per round at low health).
-- Modes: Versus CPU (3 levels), 2 players, Training (with dummy settings and an input display).
+- Modes: Versus CPU (3 levels), 2 players, CPU vs CPU (watch mode: both fighters AI-controlled, move names shown, Enter to pause), Training (with dummy settings and an input display).
 
 `2d/index.html#selftest` and `3d/index.html#selftest` run a CPU-vs-CPU match headlessly and print the results, which is handy for catching errors.
