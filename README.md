@@ -1,6 +1,6 @@
-# Hakan Battle (spinaltap)
+# SpinalTap
 
-An arcade fighting game prototype starring Hakan, a self-taught hacker who fights using his NL-7 bionic spine. It's a single HTML file with no build step.
+SpinalTap is an arcade fighting game prototype starring Hakan, a self-taught hacker who fights using his NL-7 bionic spine. It's a single HTML file with no build step.
 
 ## Play
 
