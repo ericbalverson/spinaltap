@@ -1144,9 +1144,9 @@ function initR3(){
    for(let i=0;i<FXN;i++){const e=fight?G.fx[G.fx.length-1-i]:null,s=fxS[i],r=fxR[i];if(!e){s.visible=r.visible=false;continue}
     const q=e.t/e.max;s.visible=true;s.position.set(e.x,e.y,e.z);s.quaternion.copy(cam.quaternion);
     const U2=s.material.uniforms,qi=Math.min(1,e.t/12);U2.uF.value=Math.pow(qi,.6);U2.uSeed.value=e.rot;U2.uC1.value.set('#ffffff');U2.uC2.value.set(e.c);U2.uA.value=1-Math.pow(qi,3);
-    const ss=e.s*1.25;s.scale.set(ss,ss,1);s.rotateZ(e.rot);
+    const ss=e.s*.75;s.scale.set(ss,ss,1);s.rotateZ(e.rot);
     r.visible=!!e.fb&&!!fbTex[e.fb];if(r.visible){const g=FBG[e.fb],U3=r.material.uniforms;U3.map.value=fbTex[e.fb];U3.uG.value.set(g[0],g[1]);U3.uFr.value=Math.min(g[2]-1,q*g[2]);U3.uC.value.set(e.c);U3.uA.value=e.fb===3?1-q*q:1;
-     r.position.set(e.x,e.y,e.z);r.quaternion.copy(cam.quaternion);r.rotateZ(e.fb===3?0:e.rot);const rs=e.s*(e.fb===3?1.6:e.fb===2?1.5:1.3);r.scale.set(rs,rs,1)}}
+     r.position.set(e.x,e.y,e.z);r.quaternion.copy(cam.quaternion);r.rotateZ(e.fb===3?0:e.rot);const rs=e.s*(e.fb===3?1.3:e.fb===2?1.0:.9);r.scale.set(rs,rs,1)}}
    R.debugView();
    if(location.search.includes('nopost'))renderer.render(scene,cam);else composer.render()}};
  // test views from the animation guide: solid silhouettes, and hitbox (red) / hurtbox (green) overlays
@@ -1370,11 +1370,12 @@ function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
  m.hips.rotation.set(0,-.3+(p.hy||0)*DEG,0);m.torso.rotation.x=tt;m.torso.rotation.y=.12+tw;
  m.neck.rotation.set(-tt*.5,-(.12+tw)+.3,0);
  const inw=a=>.34*clamp(Math.sin(a*DEG),0,1);
- m.lead.sh.rotation.set(-p.fua*DEG-tt,0,-inw(p.fua)+.06);m.lead.el.rotation.x=-(p.ffa-p.fua)*DEG;
- m.back.sh.rotation.set(-p.bua*DEG-tt,0,inw(p.bua)-.06);m.back.el.rotation.x=-(p.bfa-p.bua)*DEG;
- m.lL.hp.rotation.set(-p.fth*DEG,0,.05+(p.fab||0)*DEG);m.lL.kn.rotation.x=-(p.fsh-p.fth)*DEG;
- m.lB.hp.rotation.set(-p.bth*DEG,0,-.05-(p.bab||0)*DEG);m.lB.kn.rotation.x=-(p.bsh-p.bth)*DEG;
+ m.lead.sh.rotation.set(-p.fua*DEG-tt,0,-inw(p.fua)+.06);m.lead.el.rotation.set(-(p.ffa-p.fua)*DEG,0,0);
+ m.back.sh.rotation.set(-p.bua*DEG-tt,0,inw(p.bua)-.06);m.back.el.rotation.set(-(p.bfa-p.bua)*DEG,0,0);
+ m.lL.hp.rotation.set(-p.fth*DEG,0,.05+(p.fab||0)*DEG);m.lL.kn.rotation.set(-(p.fsh-p.fth)*DEG,0,0);
+ m.lB.hp.rotation.set(-p.bth*DEG,0,-.05-(p.bab||0)*DEG);m.lB.kn.rotation.set(-(p.bsh-p.bth)*DEG,0,0);
  if(f.moW&&f.moW.some(w=>w>.01)){const J=[m.hips,m.torso,m.neck,m.lead.sh,m.lead.el,m.back.sh,m.back.el,m.lL.hp,m.lL.kn,m.lB.hp,m.lB.kn];for(let j=0;j<11;j++)if(f.moW[j]>.01)J[j].quaternion.slerp(moSample(f.moT,j),f.moW[j])}
+ chainLayer(f,m);
  locoLayer(f,m);if(!(f.loW>.5))gait(f,m);
  jointLimits(m);
  const lying=['air','down','ko','thrown','locked'].includes(f.st);
@@ -1448,6 +1449,30 @@ function twoBone(J1,J2,J3,T){J1.updateMatrixWorld(true);
 // per-move angle (measured on the rig), eased in over startup and out over recovery
 function yawFix(f){const mv=f.mv;if(f.st!=='attack'||!mv||!mv.yf)return 0;const T=f.t,sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
  const w=T<mv.s?sm(T/mv.s):T<mv.s+mv.a?1:1-sm((T-mv.s-mv.a)/Math.max(6,mv.r*.6));return -mv.yf*DEG*w}
+/* ---------- kinetic chain: the whole body drives every strike ----------
+ Punches: weight shifts onto the front foot, hips then chest turn into the punch (back hand turns much more than the jab),
+ the head stays on target. Kicks: the support knee flexes, hips turn over, the torso counter-leans away from the kicking
+ leg and back for balance. Each strike first loads the opposite way (anticipation), then drives, then settles in recovery.
+ Planted feet are pinned with leg IK so the body moves over them instead of sliding them. */
+const _kc=new THREE.Quaternion(),_kc2=new THREE.Quaternion(),_kc3=new THREE.Quaternion(),_kv=new THREE.Vector3();
+function rotRoot(m,J,ax,ang){if(Math.abs(ang)<1e-4)return;m.root.getWorldQuaternion(_kc);_kv.copy(ax).applyQuaternion(_kc);_kc2.setFromAxisAngle(_kv,ang);
+ J.getWorldQuaternion(_kc3);_kc3.premultiply(_kc2);J.parent.getWorldQuaternion(_kc).invert();J.quaternion.copy(_kc.multiply(_kc3));J.updateMatrixWorld(true)}
+const KCP={hL:{hy:-10,ty:-14,nk:10,sh:.05,dr:.02,lb:0,rl:0},hR:{hy:18,ty:26,nk:-16,sh:.09,dr:.035,lb:0,rl:0},
+ fL:{hy:-16,ty:-8,nk:8,sh:-.01,dr:.045,lb:-9,rl:11},fR:{hy:34,ty:14,nk:-18,sh:-.01,dr:.055,lb:-10,rl:-12}};
+const AX=new THREE.Vector3(1,0,0),AY=new THREE.Vector3(0,1,0),AZ=new THREE.Vector3(0,0,1);
+const KC_SKIP=new Set(['mLegSweep','mSweep','mRound','cArmada','cMeiaC','cMeiaF','cMartelo','cRast','flyKick']);
+function chainLayer(f,m){m.body.position.z=0;m.hips.position.y=.95;const mv=f.mv;if(window.__noKC||KC_SKIP.has(mv&&mv.mo)||f.st!=='attack'||!mv||!mv.lim||!KCP[mv.lim])return;
+ const T=f.t,s=Math.max(2,mv.s),a=mv.a,r=mv.r,sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+ const drive=T<s?sm((T-s*.45)/(s*.55)):T<s+a?1:1-sm((T-s-a)/Math.max(6,r*.7));
+ const ant=T<s?Math.sin(Math.PI*clamp(T/(s*.7),0,1)):0,v=drive-.35*ant;if(Math.abs(v)<.005)return;
+ const K=KCP[mv.lim],g=(mv.mo?.55:1)*v,leg=mv.lim[0]==='f',kick=leg?(mv.lim==='fL'?m.lL:m.lB):null;
+ m.root.updateMatrixWorld(true);
+ const pins=[m.lL,m.lB].filter(L=>L!==kick).map(L=>{const w=L.an.getWorldPosition(new THREE.Vector3());return[L,m.root.worldToLocal(w)]});
+ m.body.position.z=K.sh*g/m.ch.sc;m.body.updateMatrixWorld(true);
+ rotRoot(m,m.hips,AY,K.hy*DEG*g);rotRoot(m,m.torso,AZ,K.rl*DEG*Math.max(0,g));rotRoot(m,m.torso,AX,K.lb*DEG*Math.max(0,g));
+ rotRoot(m,m.torso,AY,(K.ty-K.hy*.3)*DEG*g);rotRoot(m,m.neck,AY,K.nk*DEG*g);
+ const drop=K.dr*Math.max(0,g)/m.ch.sc;
+ for(const [L,lp] of pins){lp.y+=drop;const w=m.root.localToWorld(lp.clone()),w0=w.clone();m.hips.updateMatrixWorld(true);legIK(m,L,m.hips.worldToLocal(w),1)}}
 function strikeIK(f,m){const mv=f.mv;if(f.st!=='attack'||!mv||!mv.lim||!mv.hb)return;
  const T=f.t,s=mv.s,a=mv.a,k=Math.max(3,Math.min(7,s>>1));
  const sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
