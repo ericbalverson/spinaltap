@@ -636,7 +636,7 @@ class CPU{constructor(me,op,lv){this.me=me;this.op=op;this.lv=lv;this.q=[];this.
   if(op.st==='splat'&&dist<200)return this.out(0,0,[Math.random()<.5?'RP':'RK']);
   if(op.st==='air'&&dist<190)return this.out(0,0,[Math.random()<.5?'LP':'RP']);
   if(op.st==='down'){if(dist>150&&Math.random()<.5+lv*.4)return this.out(1,0);if(dist<=150&&Math.random()<.15+lv*.2)return this.out(0,1,[Math.random()<.5?'LK':'RK'])}
-  if(op.st==='getup'&&dist<170&&Math.random()<lv*.5){this.plan=['RP'];return this.out(0,0,['LP'])}
+  if(op.st==='getup'&&op.t<9&&dist<170&&Math.random()<lv*.5){this.plan=['RP'];return this.out(0,0,['LP'])}
   if(me.meter>=7&&dist<260&&Math.random()<.04)return this.out(0,0,['OVER']);
   if(!me.heatUsed&&me.can()&&dist<200&&(me.hp<me.ch.hp*.7||Math.random()<.002)&&Math.random()<.02*(.5+lv))return this.out(0,0,['RP','LK']);
   if(me.heatT>0&&me.can()&&dist<150&&Math.random()<.025*(.5+lv))return this.out(0,0,['RP','LK']);
