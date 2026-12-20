@@ -1171,7 +1171,7 @@ function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
  m.fw.visible=!!f.fwOn;m.fw.rotation.y+=.05;
  m.M.trim.emissiveIntensity=sup?4:1.2;
  if(m.byte){m.byte.visible=!lying&&f.st!=='thrown'&&f.st!=='crumple';m.byte.position.y=1.72+Math.sin(G.frame/14)*.05;m.byte.rotation.y=Math.sin(G.frame/40)*.6;m.byte.children.forEach(c=>{if(c.material)c.material.opacity=.4+Math.random()*.2})}
- poseSkin(m);
+ m.fref=f;poseSkin(m);
  m.root.visible=!(f.inv>0&&f.st==='attack'&&f.mid==='rew'&&G.frame%4<2)}
 /* ---------- Meshy skinned models: driven by the procedural rig ---------- */
 const SKIN={hakan:null,warden:null};
@@ -1211,6 +1211,7 @@ function attachSkin(m,src){
  const fx=new Set();for(const o of [m.fw,m.aura,m.byte])if(o)o.traverse(c=>fx.add(c));
  m.root.traverse(o=>{if(o.isMesh&&!fx.has(o)&&!o.isSkinnedMesh)o.visible=false});
  m.skin={box,mesh,R,B,hipOff,u};
+ {m.root.updateMatrixWorld(true);const t=new THREE.Vector3();let mn=1e9;for(const n of ['LeftToeBase','RightToeBase','LeftFoot','RightFoot'])if(B[n]){B[n].getWorldPosition(t);mn=Math.min(mn,t.y-m.root.position.y)}m.skin.toeH=mn;m.skin.feet=['LeftToeBase','RightToeBase','LeftFoot','RightFoot'].map(n=>B[n]).filter(Boolean)}
  if(m.ch.name==='HAKAN')skinSpine(m);
 }
 function skinSpine(m){// NL-7: segmented chrome spine down the open back of the Meshy model; its lime lights are the meter
@@ -1238,6 +1239,11 @@ function poseSkin(m){const S=m.skin;if(!S)return;
   r.b.quaternion.copy(_sq3.invert().multiply(pq));
   if(r.b.name==='Hips'){_sv1.copy(S.hipOff);m.hips.localToWorld(_sv1);par.worldToLocal(_sv1);r.b.position.copy(_sv1)}
   r.b.updateWorldMatrix(false,false)}
+ // plant the mesh's own feet: the procedural rig grounds its shoes, but Meshy legs have other proportions
+ const f=m.fref;if(f&&S.toeH!==undefined){let mn=1e9;for(const b of S.feet){b.getWorldPosition(_sv1);mn=Math.min(mn,_sv1.y)}
+  const err=mn-f.y-S.toeH,grounded=!['air','down','ko','thrown','locked','getup','crumple','splat'].includes(f.st)&&f.y<.01;
+  const fix=grounded?-err:Math.max(0,-err);S.fix=fix>(S.fix||0)?fix:lerp(S.fix||0,fix,grounded?.5:.3);
+  if(Math.abs(S.fix)>1e-4){const hb=S.B.Hips;_sv1.set(0,0,0);hb.localToWorld(_sv1);_sv1.y+=S.fix;hb.parent.worldToLocal(_sv1);hb.position.copy(_sv1);hb.updateMatrixWorld(true)}}
  S.u.value=OLW/(S.mesh.getWorldScale(_sv2).x||1)}
 const gltfL=new GLTFLoader();
 for(const key of ['hakan','warden'])gltfL.loadAsync('assets/'+key+'.glb').then(g=>{SKIN[key]=g;for(const f of (G.p||[]))if(f.model&&f.model.wantSkin===key&&!f.model.skin)attachSkin(f.model,g)}).catch(e=>console.warn(key+'.glb',e));
