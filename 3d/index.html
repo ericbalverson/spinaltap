@@ -96,6 +96,7 @@ th{font-size:13px;color:#5b4a6e}
  <div class="menu">
   <button data-act="resume">Resume</button>
   <button data-act="dummy" id="dummybtn" hidden>Dummy: Stand</button>
+  <button data-act="view" id="viewbtn">View: Normal</button>
   <button data-act="moves">Move list and controls</button>
   <button data-act="quit">Quit to menu</button>
  </div>
@@ -370,7 +371,7 @@ Object.assign(CH,{
   sub:'Masked Fox',say:'Kitsu',fx:'#ff3040'}});
 CH.hakan.sub='Digital Acidity';CH.hakan.say='Hakan';CH.hakan.fx='#19d3ff';CH.warden.sub='Security Unit';CH.warden.say='Warden Nine';CH.warden.heavy=1;CH.warden.fx='#ff4a3d';
 const ROSTER=['hakan','warden','nova','grizz','kitsu'];
-for(const k in CH){CH[k].gs=CH[k].gs||1;CH[k].key=k}CH.warden.gs=1.04;
+for(const k in CH){CH[k].gs=CH[k].gs||1;CH[k].key=k}CH.warden.gs=1.15;CH.grizz.gs=1.19;CH.nova.gs=.93;CH.kitsu.gs=.97;CH.warden.wide=1.3;CH.grizz.wide=1.35;// hurtbox height/width follow the 3D models
 const LIST=[['#','Strings'],['1','Jab','1'],['11','Double jab','1, 1'],['112','Jab, jab, cross (knockdown on counter hit)','1, 1, 2'],['12','One-two','1, 2'],['121','One-two, hook (hold → for Glitch Stance)','1, 2, 1'],['124','Patch Kick (knockdown)','1, 2, 4'],['2','Straight','2'],['21','Straight, hook','2, 1'],['214','Straight, hook, low kick','2, 1, 4'],['23','Straight, mid kick','2, 3'],['3','Mid kick','3'],['34','Mid kick, high roundhouse','3, 4'],['4','High kick','4'],['44','Twin roundhouse (knockdown)','4, 4'],
  ['#','Forward and back'],['f1','Spark Elbow','→ + 1'],['f12','Spark Elbow, uppercut (launcher)','→ + 1, 2'],['f2','Overhand (hold → for Glitch Stance)','→ + 2'],['f3','Front kick','→ + 3'],['f4','Axe Kick (knockdown)','→ + 4'],['fp','Lunge Punch (big push, great for wall splats)','→ + 1 + 2'],['#','Heat (once per round)'],['hb','Heat Burst: armored push, starts Heat for 10 s (+10% damage, chip damage on block)','2 + 3'],['hs','Heat Smash: armored finisher, uses up remaining Heat','2 + 3 during Heat'],['b1','Backfist (hold → for Glitch Stance)','← + 1'],['b2','Body Blow','← + 2'],['b21','Body blow, uppercut','← + 2, 1'],['b3','Push Kick (knockdown)','← + 3'],['b4','Spinning Heel (knockdown)','← + 4'],
  ['#','Down and diagonal'],['d1','Low jab','↓ + 1'],['d2','Gut punch','↓ + 2'],['d3','Shin kick','↓ + 3'],['d4','Low roundhouse','↓ + 4'],['db4','Sweep (knockdown)','↙ + 4'],['df1','Body jab','↘ + 1'],['df12','Body jab, straight','↘ + 1, 2'],['df2','Launcher (start a juggle!)','↘ + 2'],['df3','Knee','↘ + 3'],['df4','Rising Kick','↘ + 4'],['uf4','Jumping Knee (launcher)','↗ + 4'],['jk','Jump kick','↗ or ↖, then 3 or 4'],
@@ -417,7 +418,7 @@ class F{
  faceTo(op){this.yaw=Math.atan2(op.x-this.x,op.z-this.z)}
  dist(op){return Math.hypot(op.x-this.x,op.z-this.z)}
  fwd(v){this.x+=this.fx*v;this.z+=this.fz*v}
- hurtR(){return .26*this.ch.gs}
+ hurtR(){return .26*this.ch.gs*(this.ch.wide||1)}
  hurtY(){if(this.inv>0||this.st==='getup'||this.st==='thrown'||this.st==='locked'||(this.st==='crumple'&&this.ko))return null;const s=this.ch.gs;
   if(this.st==='crumple')return[0,1.0*s];
   if(this.st==='air'||this.st==='jump')return[this.y+.1,this.y+.9];
@@ -1015,7 +1016,20 @@ function initR3(){
     const q=e.t/e.max;s.visible=r.visible=true;s.position.set(e.x,e.y,e.z);r.position.copy(s.position);
     const ss=e.s*(q<.15?.4+q/.15*.6:1-(q-.15)*.5);s.scale.set(ss,ss,1);s.material.color.set(e.c);s.material.opacity=1-q*q;s.material.rotation=e.rot;
     const rs=e.s*(.3+q*1.9);r.scale.set(rs,rs,1);r.material.color.set(e.c);r.material.opacity=(1-q)*.85}
+   R.debugView();
    if(location.search.includes('nopost'))renderer.render(scene,cam);else composer.render()}};
+ // test views from the animation guide: solid silhouettes, and hitbox (red) / hurtbox (green) overlays
+ const SILM=new THREE.MeshBasicMaterial({color:'#000000'}),dbg={grp:new THREE.Group(),hit:[],hurt:[]};scene.add(dbg.grp);
+ for(let i=0;i<2;i++){const hb=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#ff2a2a',wireframe:true,transparent:true,opacity:.9,depthTest:false,fog:false}));const hs=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#ffd23a',wireframe:true,transparent:true,opacity:.5,depthTest:false,fog:false}));
+  const hu=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,16,1,true),new THREE.MeshBasicMaterial({color:'#2aff6a',wireframe:true,transparent:true,opacity:.55,depthTest:false,fog:false}));
+  for(const m of [hb,hs,hu]){m.renderOrder=20;dbg.grp.add(m)}dbg.hit.push([hb,hs]);dbg.hurt.push(hu)}
+ R.debugView=()=>{const v=G.view|0;
+  for(const f of G.p||[]){const m=f.model;if(!m)continue;const want=v===1;if(m._sil!==want){m._sil=want;m.root.traverse(o=>{if(!o.isMesh&&!o.isSkinnedMesh)return;if(want){o.userData.om=o.material;o.material=SILM}else if(o.userData.om){o.material=o.userData.om}})}}
+  dbg.grp.visible=v===2;if(v!==2)return;
+  (G.p||[]).forEach((f,i)=>{const hu=dbg.hurt[i],hy=f.hurtY(),R=f.hurtR();hu.visible=!!hy;if(hy){hu.scale.set(R,hy[1]-hy[0],R);hu.position.set(f.x,(hy[0]+hy[1])/2,f.z)}
+   const [hb,hs]=dbg.hit[i],mv=f.mv;hb.visible=hs.visible=false;if(f.st!=='attack'||!mv||!mv.hb)return;
+   const sg=f.ch.gs,rs=1+(sg-1)*.3,x0=mv.hb[0]*U*rs,x1=mv.hb[1]*U*rs,y0=mv.hb[2]*U*sg+f.y,y1=mv.hb[3]*U*sg+f.y,yaw=f.atkYaw,c=(x0+x1)/2,
+    act=f.t>=mv.s&&f.t<mv.s+mv.a,box=act?hb:hs;box.visible=true;box.scale.set(.52+.4,y1-y0,x1-x0);box.rotation.set(0,yaw,0);box.position.set(f.x+Math.sin(yaw)*c,(y0+y1)/2,f.z+Math.cos(yaw)*c)})};
  return R}
 
 /* ---------- motion capture (retargeted from Mixamo "Fist Fight A") ---------- */
@@ -1391,10 +1405,11 @@ function act(a){
  else if(a==='quit'){G.mode='menu';G.paused=false;showOv('title')}
  else if(a==='music'){G.voice=!G.voice;save('hb_sound',{on:G.voice});$('musbtn').textContent='Announcer: '+(G.voice?'On':'Off')}
  else if(a==='rematch'){if(G.lastMode==='arcade'&&G.arcDone){G.arc=0;G.arcDone=false;pickArc()}startMatch(G.lastMode||'cpu')}
+ else if(a==='view'){G.view=((G.view|0)+1)%3;$('viewbtn').textContent='View: '+['Normal','Silhouettes','Hitboxes'][G.view]}
  else if(a==='dummy'){G.dummy=(G.dummy+1)%4;$('dummybtn').textContent='Dummy: '+DUM[G.dummy];const b=G.p[1];if(G.dummy===3)b.ctl=new CPU(b,G.p[0],.5),G.trainFight=true;else b.ctl instanceof CPU||(b.ctl=new CPU(b,G.p[0],0));G.train=true;if(G.dummy===3){b.ctl.lv=.5;b.ctl.fight=true}}
  else if(a==='mapstart'){mapIdx=0;mapPrev=null;renderMap()}
  else if(a==='mapreset'){padMap={...DEFPAD};save('hb_padmap',padMap);mapIdx=-1;renderMap()}}
-G.diff=load('hb_diff',{d:1}).d;G.stageSel=load('hb_stage2',{s:3}).s;if(G.stageSel>3)G.stageSel=3;G.outfit=load('hb_outfit2',{o:2}).o;if(!(G.outfit>=0&&G.outfit<=2))G.outfit=2;$('outfitbtn').textContent='Hakan look: '+OUTFIT_N[G.outfit];G.wlook=load('hb_wlook',{o:1}).o?1:0;G.p1c=load('hb_p1c',{k:'hakan'}).k;G.p2c=load('hb_p2c',{k:'warden'}).k;if(!CH[G.p1c])G.p1c='hakan';if(!CH[G.p2c])G.p2c='warden';chBtns();$('wlookbtn').textContent='Warden look: '+(G.wlook?'3D Model':'Toon');$('stagebtn').textContent='Stage: '+STAGE_N[G.stageSel];G.voice=load('hb_sound',{on:true}).on;$('musbtn').textContent='Announcer: '+(G.voice?'On':'Off');$('diffbtn').textContent='CPU level: '+DIFF[G.diff][0];
+G.view=+(new URLSearchParams(location.search).get('view')||0);G.diff=load('hb_diff',{d:1}).d;G.stageSel=load('hb_stage2',{s:3}).s;if(G.stageSel>3)G.stageSel=3;G.outfit=load('hb_outfit2',{o:2}).o;if(!(G.outfit>=0&&G.outfit<=2))G.outfit=2;$('outfitbtn').textContent='Hakan look: '+OUTFIT_N[G.outfit];G.wlook=load('hb_wlook',{o:1}).o?1:0;G.p1c=load('hb_p1c',{k:'hakan'}).k;G.p2c=load('hb_p2c',{k:'warden'}).k;if(!CH[G.p1c])G.p1c='hakan';if(!CH[G.p2c])G.p2c='warden';chBtns();$('wlookbtn').textContent='Warden look: '+(G.wlook?'3D Model':'Toon');$('stagebtn').textContent='Stage: '+STAGE_N[G.stageSel];G.voice=load('hb_sound',{on:true}).on;$('musbtn').textContent='Announcer: '+(G.voice?'On':'Off');$('diffbtn').textContent='CPU level: '+DIFF[G.diff][0];
 // training "fight back": CPU ignores dummy modes when fight flag set
 const _think=CPU.prototype.think;CPU.prototype.think=function(){if(this.fight){const t=G.train;G.train=false;const r=_think.call(this);G.train=t;return r}return _think.call(this)};
 
