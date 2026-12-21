@@ -1475,28 +1475,36 @@ const PLANT_ST=new Set(['idle','crouch','block','bstun']),WALK_ST=new Set(['walk
  so the stride always matches the actual travel speed and nothing glides. */
 function plantFeet(f,m){const walking=WALK_ST.has(f.st)&&f.y<=.001,standing=PLANT_ST.has(f.st)&&!(f.ch.capo&&f.st==='idle')&&f.y<=.001;
  m.root.updateMatrixWorld(true);const legs=[m.lL,m.lB];const cur=legs.map(L=>L.an.getWorldPosition(new THREE.Vector3()));
- const vx=m._pvx===undefined?0:f.x-m._pvx,vz=m._pvx===undefined?0:f.z-m._pvz;m._pvx=f.x;m._pvz=f.z;const sp=Math.hypot(vx,vz);
+ // timing follows simulation frames, not render frames, so steps match travel at any monitor refresh rate
+ const dt=m._pfr===undefined?1:Math.min(4,G.frame-m._pfr);m._pfr=G.frame;
+ if(dt>0){m._pv=[m._pvx===undefined?0:(f.x-m._pvx)/dt,m._pvx===undefined?0:(f.z-m._pvz)/dt];m._pvx=f.x;m._pvz=f.z}
+ const vx=m._pv?m._pv[0]:0,vz=m._pv?m._pv[1]:0,sp=Math.hypot(vx,vz);
  // remember where the ankles sit in a calm stance (root space): the neutral spot each step aims around
  if(f.st==='idle'&&!(f.loW>.05)&&(!f.ch.capo||!m._nOff)){m._nOff=cur.map(v=>m.root.worldToLocal(v.clone()))}
  if(!walking&&!standing){m._pf=null;m._pfw=0;return}
  if(!m._pf)m._pf=cur.map(v=>({p:v.clone(),s:-1,fr:null,N:9}));
  m._pfw=Math.min(1,(m._pfw||0)+.2);const sc=m.ch.sc;
  const moving=walking&&sp>.004;
- const neutral=i=>m._nOff?m.root.localToWorld(m._nOff[i].clone()):cur[i].clone();
+ // stance spot for each foot: the fighting stance (lead foot ahead) when walking; when sprinting both feet run under the hips
+ const run=moving&&sp>.045;
+ const neutral=i=>{const n=m._nOff?m.root.localToWorld(m._nOff[i].clone()):cur[i].clone();if(!run)return n;const px=-vz/sp,pz=vx/sp,o=(i?-1:1)*.09*sc;n.x=f.x+px*o;n.z=f.z+pz*o;return n};
  const stepping=m._pf.some(P=>P.s>=0);
- if(!stepping){
+ if(!stepping&&dt>0){
   if(moving){// alternate feet continuously; faster travel = quicker steps
    const N=sp>.06?6:sp>.04?7:sp>.025?9:11;const i=m._last===0?1:0,P=m._pf[i];P.s=0;P.N=N;P.fr=P.p.clone();m._last=i}
   else{let bi=-1,bd=.085*sc;m._pf.forEach((P,i)=>{const d=Math.hypot(P.p.x-cur[i].x,P.p.z-cur[i].z);if(d>bd){bd=d;bi=i}});if(bi>=0){const P=m._pf[bi];P.s=0;P.N=9;P.fr=P.p.clone();m._last=bi}}}
  // fighters walk with soft knees: sink the hips a little while moving, with a small dip as each foot lands
- m._ww=lerp(m._ww||0,moving?1:0,.15);if(m._ww>.01){const sw=m._pf.find(P=>P.s>=0),u=sw?sw.s/sw.N:0;m.hips.position.y-=(.04+.018*Math.cos(Math.PI*u)**2)*m._ww}
+ m._ww=lerp(m._ww||0,moving?1:0,.15);if(m._ww>.01){const sw=m._pf.find(P=>P.s>=0),u=sw?sw.s/sw.N:0;m.hips.position.y-=((run?.0:.04)+.018*Math.cos(Math.PI*u)**2)*m._ww}
  m.hips.updateMatrixWorld(true);_gM.copy(m.hips.matrixWorld).invert();
  legs.forEach((L,i)=>{const P=m._pf[i],C=cur[i];let T;
-  if(P.s>=0){P.s++;const N=P.N,u=Math.min(1,P.s/N),e=u*u*(3-2*u);
+  if(P.s>=0){P.s+=dt;const N=P.N,u=Math.min(1,P.s/N),e=u*u*(3-2*u);
    let G2;if(moving){const n=neutral(i),k=N-P.s+N*.5;G2=n.add(new THREE.Vector3(vx*k,0,vz*k))}else G2=C.clone();
-   T=P.fr.clone().lerp(G2,e);const by=moving?neutral(i).y:C.y;T.y=by+Math.sin(Math.PI*u)*(moving?.07:.05)*sc;
+   T=P.fr.clone().lerp(G2,e);const by=moving?neutral(i).y:C.y;T.y=by+Math.sin(Math.PI*u)*(run?.11:moving?.07:.05)*sc;
    if(u>=1){P.s=-1;P.p.copy(G2);P.p.y=by}}
-  else{T=P.p.clone();T.y=moving?neutral(i).y:C.y}
+  else{T=P.p.clone();T.y=moving?neutral(i).y:C.y;
+   // the leg can't stretch any further (sprinting): push off now - a short flight phase - rather than drag the foot
+   if(moving&&sp>.05){const hp=L.hp.getWorldPosition(new THREE.Vector3()),len=hp.distanceTo(L.kn.getWorldPosition(new THREE.Vector3()))+L.kn.getWorldPosition(new THREE.Vector3()).distanceTo(C);
+    const nn=neutral(i);if(T.distanceTo(hp)>.965*len||Math.hypot(T.x-nn.x,T.z-nn.z)>.3*sc){P.s=0;P.N=Math.max(5,(m._pf[1-i].N||7)-1);P.fr=P.p.clone();m._last=i}}}
   {const R=moving?neutral(i):C;if(P.s<0&&Math.hypot(T.x-R.x,T.z-R.z)>(moving?.8:.5)*sc){P.p.copy(R);T=R.clone();T.y=moving?R.y:C.y}}
   legIK(m,L,T.applyMatrix4(_gM),m._pfw)});
  levelFeet(f,m,0)}
