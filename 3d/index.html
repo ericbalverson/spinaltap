@@ -807,7 +807,7 @@ class CPU{constructor(me,op,lv){this.me=me;this.op=op;this.lv=lv;this.q=[];this.
   if(Math.random()<.01){this.hold=[0,-1];this.wait=20;return this.out(0,0)}
   if(dist>330){if(r<.12){this.q=[[0,1],[1,1],[1,0,['LP']]];return this.out(0,1)}if(r<.24){this.q=[[0,0],[1,0],[1,0]];return this.out(1,0)}this.hold=[1,0];this.wait=10+Math.random()*20|0;return this.out(1,0)}
   if(dist>175&&dist<260&&r>.92&&lv>.3){this.q=[[0,0],[-1,0],[-1,0],[-1,0]];return this.out(-1,0)}
-  if(dist>175){if(r<.1+lv*.06){this.q=[[0,0],[1,0],[1,0,['RP']]];return this.out(1,0)}if(r<.2){this.hold=[-1,0];this.wait=12;return this.out(-1,0)}this.hold=[1,0];this.wait=6+Math.random()*10|0;return this.out(1,0)}
+  if(dist>175){if(dist<230&&op.st!=='bdash'&&r<.1+lv*.06){this.q=[[0,0],[1,0],[1,0,['RP']]];return this.out(1,0)}if(r<.2){this.hold=[-1,0];this.wait=12;return this.out(-1,0)}this.hold=[1,0];this.wait=6+Math.random()*10|0;return this.out(1,0)}
   if(Math.random()>.08+lv*.12){this.hold=[r<.5?0:-1,0];this.wait=4;return this.out(this.hold[0],0)}
   const pick=Math.random();
   if(pick<.45){const L=[[1,0,'LP'],[1,0,'RP'],[1,0,'LK'],[1,0,'RK'],[-1,0,'LP'],[-1,0,'RP'],[-1,0,'LK'],[-1,0,'RK'],[1,1,'LP'],[1,1,'LK'],[1,1,'RK'],[0,1,'RP'],[0,1,'LK'],[0,1,'RK'],[-1,1,'RK'],[1,-1,'RK']],e=L[Math.random()*L.length|0];return this.out(e[0],e[1],[e[2]])}
