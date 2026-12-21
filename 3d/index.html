@@ -1468,19 +1468,36 @@ function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
 const _g1=new THREE.Vector3(),_g2=new THREE.Vector3(),_g3=new THREE.Vector3(),_g4=new THREE.Vector3(),_g5=new THREE.Vector3(),_gq=new THREE.Quaternion(),_gq2=new THREE.Quaternion(),_gM=new THREE.Matrix4();
 /* ---------- planted feet: when a standing fighter only turns (to track a moving opponent) or is nudged,
  the feet stay where they are on the floor and re-step one at a time once they drift too far ---------- */
-const PLANT_ST=new Set(['idle','crouch','block','bstun']);
-function plantFeet(f,m){const ok=PLANT_ST.has(f.st)&&!(f.ch.capo&&f.st==='idle')&&!(f.loW>.05)&&!((f.strideA||0)>.05)&&f.y<=.001;
+const PLANT_ST=new Set(['idle','crouch','block','bstun']),WALK_ST=new Set(['walk','swalk','ss','dash','bdash','run']);
+/* Feet are owned by this layer whenever the fighter is on the ground and not attacking:
+ standing: planted feet hold still and re-step one at a time when they drift (turning, nudges);
+ moving: a real gait - one foot is locked to the floor while the other swings to where it must land,
+ so the stride always matches the actual travel speed and nothing glides. */
+function plantFeet(f,m){const walking=WALK_ST.has(f.st)&&f.y<=.001,standing=PLANT_ST.has(f.st)&&!(f.ch.capo&&f.st==='idle')&&f.y<=.001;
  m.root.updateMatrixWorld(true);const legs=[m.lL,m.lB];const cur=legs.map(L=>L.an.getWorldPosition(new THREE.Vector3()));
- if(!ok){m._pf=null;m._pfw=0;return}if(!m._pf)m._pf=cur.map(v=>({p:v.clone(),s:-1,fr:null}));
- m._pfw=Math.min(1,(m._pfw||0)+.15);const sc=m.ch.sc,thr=.085*sc,N=9;
+ const vx=m._pvx===undefined?0:f.x-m._pvx,vz=m._pvx===undefined?0:f.z-m._pvz;m._pvx=f.x;m._pvz=f.z;const sp=Math.hypot(vx,vz);
+ // remember where the ankles sit in a calm stance (root space): the neutral spot each step aims around
+ if(f.st==='idle'&&!(f.loW>.05)&&(!f.ch.capo||!m._nOff)){m._nOff=cur.map(v=>m.root.worldToLocal(v.clone()))}
+ if(!walking&&!standing){m._pf=null;m._pfw=0;return}
+ if(!m._pf)m._pf=cur.map(v=>({p:v.clone(),s:-1,fr:null,N:9}));
+ m._pfw=Math.min(1,(m._pfw||0)+.2);const sc=m.ch.sc;
+ const moving=walking&&sp>.004;
+ const neutral=i=>m._nOff?m.root.localToWorld(m._nOff[i].clone()):cur[i].clone();
  const stepping=m._pf.some(P=>P.s>=0);
- // start a step with the foot that drifted most
- if(!stepping){let bi=-1,bd=thr;m._pf.forEach((P,i)=>{const d=Math.hypot(P.p.x-cur[i].x,P.p.z-cur[i].z);if(d>bd){bd=d;bi=i}});if(bi>=0){const P=m._pf[bi];P.s=0;P.fr=P.p.clone()}}
+ if(!stepping){
+  if(moving){// alternate feet continuously; faster travel = quicker steps
+   const N=sp>.06?6:sp>.04?7:sp>.025?9:11;const i=m._last===0?1:0,P=m._pf[i];P.s=0;P.N=N;P.fr=P.p.clone();m._last=i}
+  else{let bi=-1,bd=.085*sc;m._pf.forEach((P,i)=>{const d=Math.hypot(P.p.x-cur[i].x,P.p.z-cur[i].z);if(d>bd){bd=d;bi=i}});if(bi>=0){const P=m._pf[bi];P.s=0;P.N=9;P.fr=P.p.clone();m._last=bi}}}
+ // fighters walk with soft knees: sink the hips a little while moving, with a small dip as each foot lands
+ m._ww=lerp(m._ww||0,moving?1:0,.15);if(m._ww>.01){const sw=m._pf.find(P=>P.s>=0),u=sw?sw.s/sw.N:0;m.hips.position.y-=(.04+.018*Math.cos(Math.PI*u)**2)*m._ww}
  m.hips.updateMatrixWorld(true);_gM.copy(m.hips.matrixWorld).invert();
  legs.forEach((L,i)=>{const P=m._pf[i],C=cur[i];let T;
-  if(P.s>=0){P.s++;const u=Math.min(1,P.s/N),e=u*u*(3-2*u);T=P.fr.clone().lerp(C,e);T.y=C.y+Math.sin(Math.PI*u)*.05*sc;if(u>=1){P.s=-1;P.p.copy(C)}}
-  else{T=P.p.clone();T.y=C.y}
-  if(P.s<0&&Math.hypot(T.x-C.x,T.z-C.z)>.3*sc){P.p.copy(C);return}
+  if(P.s>=0){P.s++;const N=P.N,u=Math.min(1,P.s/N),e=u*u*(3-2*u);
+   let G2;if(moving){const n=neutral(i),k=N-P.s+N*.5;G2=n.add(new THREE.Vector3(vx*k,0,vz*k))}else G2=C.clone();
+   T=P.fr.clone().lerp(G2,e);const by=moving?neutral(i).y:C.y;T.y=by+Math.sin(Math.PI*u)*(moving?.07:.05)*sc;
+   if(u>=1){P.s=-1;P.p.copy(G2);P.p.y=by}}
+  else{T=P.p.clone();T.y=moving?neutral(i).y:C.y}
+  {const R=moving?neutral(i):C;if(P.s<0&&Math.hypot(T.x-R.x,T.z-R.z)>(moving?.8:.5)*sc){P.p.copy(R);T=R.clone();T.y=moving?R.y:C.y}}
   legIK(m,L,T.applyMatrix4(_gM),m._pfw)});
  levelFeet(f,m,0)}
 function legIK(m,L,T,w){// T: ankle target in hips-local space
