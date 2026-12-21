@@ -1449,6 +1449,7 @@ function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
   if(f.st==='attack'&&f.moW[0]>.05){const hh=moH(f.moT);if(hh>1.02)m.hips.position.y+=(hh-1)*.5*f.moW[0]}}
  strikeIK(f,m);
  inertialize(f,m);
+ if(!window.__anOff)anatomy(m);
  wallKeep(f,m);
  if(m.hairG){const hg=m.hairG,hp=hg.getWorldPosition(_hv1),S=hg.userData;if(!S.p){S.p=hp.clone();S.ax=0;S.az=0;S.vx=0;S.vz=0}
   const v=_hv2.subVectors(hp,S.p);S.p.copy(hp);if(v.lengthSq()>.25)v.set(0,0,0);hg.parent.getWorldQuaternion(_hq).invert();v.applyQuaternion(_hq);
@@ -1624,6 +1625,34 @@ function locoLayer(f,m){const st=f.st,on=['walk','swalk','ss','run'].includes(st
 const _jl=new THREE.Vector3(),_jd=new THREE.Vector3(0,-1,0);
 function hinge(j,sign){_jl.copy(_jd).applyQuaternion(j.quaternion);// sign +1: limb must point forward (+z) when bent, -1: backward
  if(_jl.z*sign<-.02){_jl.z=sign*.03;_jl.normalize();j.quaternion.setFromUnitVectors(_jd,_jl);j.userData.hx=(j.userData.hx||0)+1}}
+/* ---------- final anatomy pass: runs after every layer (pose, mocap, IK, foot planting, blending), so nothing on screen breaks human limits.
+ Knees and elbows are pure hinges that bend one way (0-150 deg); the bend is kept, its direction is fixed, and the limb is re-aimed so the
+ foot or fist stays where the layers put it. Kneecaps can't face backwards (thigh twist <= 50 deg off the pelvis' forward), thighs can't
+ swing far behind the body, and the spine and neck have a maximum twist/bend. ---------- */
+const _A={v1:new THREE.Vector3(),v2:new THREE.Vector3(),v3:new THREE.Vector3(),q:new THREE.Quaternion(),q2:new THREE.Quaternion(),m:new THREE.Matrix4(),dn:new THREE.Vector3(0,-1,0),fw:new THREE.Vector3(0,0,1),x:new THREE.Vector3(1,0,0)};
+const AN_MAX=150*DEG;let anFix=0;
+function hingeFix(J1,J2,E,dir){// dir +1: knee (shin swings back, +x rotation), -1: elbow (forearm swings forward, -x rotation)
+ const v=_A.v1.copy(_A.dn).applyQuaternion(J2.quaternion);const th=Math.min(AN_MAX,Math.acos(clamp(-v.y,-1,1)));
+ const want=_A.q.setFromAxisAngle(_A.x,dir*th);if(J2.quaternion.angleTo(want)<.02)return;
+ // where the end effector is now (in J1's parent space), before fixing the hinge
+ const P=J1.parent;P.updateMatrixWorld(true);_A.m.copy(P.matrixWorld).invert();
+ const tgt=E.getWorldPosition(new THREE.Vector3()).applyMatrix4(_A.m),base=J1.position.clone();
+ J2.quaternion.copy(want);J1.updateMatrixWorld(true);
+ const now=E.getWorldPosition(new THREE.Vector3()).applyMatrix4(_A.m);
+ _A.q2.setFromUnitVectors(now.sub(base).normalize(),tgt.sub(base).normalize());J1.quaternion.premultiply(_A.q2);anFix++}
+function kneeTwist(L){// keep the kneecap within 50 deg of the pelvis' forward, twisting the thigh about the hip-ankle line (foot stays put)
+ const H=L.hp.parent;H.updateMatrixWorld(true);_A.m.copy(H.matrixWorld).invert();
+ const hp=L.hp.position,an=L.an.getWorldPosition(new THREE.Vector3()).applyMatrix4(_A.m),u=an.sub(hp).normalize();
+ const k=_A.v2.copy(_A.fw).applyQuaternion(L.hp.quaternion);k.addScaledVector(u,-k.dot(u));
+ const f=_A.v3.copy(_A.fw);f.addScaledVector(u,-f.dot(u));if(k.lengthSq()<1e-4||f.lengthSq()<1e-4)return;k.normalize();f.normalize();
+ const ang=Math.atan2(new THREE.Vector3().crossVectors(k,f).dot(u),k.dot(f)),lim=50*DEG;
+ if(Math.abs(ang)>lim){_A.q.setFromAxisAngle(u,ang-Math.sign(ang)*lim);L.hp.quaternion.premultiply(_A.q);anFix++}}
+function capAngle(j,max){const q=j.quaternion,a=2*Math.acos(clamp(Math.abs(q.w),0,1));if(a>max){_A.q.identity();j.quaternion.copy(_A.q.slerp(q.w<0?_A.q2.set(-q.x,-q.y,-q.z,-q.w):q,max/a));anFix++}}
+function anatomy(m){
+ for(const L of [m.lL,m.lB]){hingeFix(L.hp,L.kn,L.an,1);kneeTwist(L)}
+ hingeFix(m.lead.sh,m.lead.el,m.lead.fist,-1);hingeFix(m.back.sh,m.back.el,m.back.fist,-1);
+ capAngle(m.torso,75*DEG);capAngle(m.neck,65*DEG);
+ m.root.updateMatrixWorld(true)}
 function jointLimits(m){hinge(m.lL.kn,-1);hinge(m.lB.kn,-1);hinge(m.lead.el,1);hinge(m.back.el,1)}
 /* ---------- inertial blending: every change of state or move starts from the pose that was actually on screen ----------
  On a transition we store, per joint, the offset between last frame's displayed rotation and the new animation's first frame,
@@ -1880,7 +1909,7 @@ function loop(now){acc+=Math.min(100,now-last);last=now;
  if(G.mode!=='fight')G.frame++;
  if(R3)R3.draw();hud();requestAnimationFrame(loop)}
 addEventListener('gamepadconnected',statusTick);
-showOv('title');window.__dbg={G,step,poseModel,MV,SEG,R3,startMatch,beginFight,hitFx};window.__hitFx=hitFx;
+showOv('title');window.__dbg={G,step,poseModel,MV,SEG,R3,startMatch,beginFight,hitFx,anOff:v=>{window.__anOff=v}};window.__hitFx=hitFx;
 if(TEST){const out=[];window.onerror=(m,s,l)=>{out.push('ERR '+m+' line '+l)};
  try{G.diff=1;startMatch('cpu');const seen={};let n=0,ss=0;
   while(n<60*60*8&&G.phase!=='end'){step();for(const f of G.p){if(f.st==='attack')seen[f.key+':'+f.mid]=1;seen['st:'+f.st]=1;if(f.st==='ss')ss++}n++}
