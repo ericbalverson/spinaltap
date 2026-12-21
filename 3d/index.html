@@ -868,7 +868,7 @@ function step(){
  if(G.phase==='ko'){G.pt++;
   if(G.pt===70&&G.rw){if(G.rw.hp>=G.rw.ch.hp){msg('PERFECT','#ffd23a',90,80);say('Perfect!')}else if(G.rw.hp<G.rw.ch.hp*.12){msg('GREAT!','#ffd23a',90,80);say('Great!')}}
   if(G.pt===80&&G.rw&&G.rw.can()){G.rw.st='win';G.rw.t=0}if(G.rw&&G.rw.st==='win')G.rw.t++;
-  const dying=G.p.some(f=>f.ko&&f.st==='crumple'&&f.t<f.crLen()+45);if(G.pt>=110&&!G.nextQ&&!(dying&&G.pt<600)){G.nextQ=1;const w=G.p.find(f=>f.wins>=2);if(w){G.phase='end';G.winner=w;msg(w.ch.name+' WINS','#b6ff2e',70,600);say(w.ch.say+' wins!');setTimeout(()=>{if(G.mode==='fight'&&G.phase==='end'){let et=w.ch.name.charAt(0)+w.ch.name.slice(1).toLowerCase()+' wins!',bt='Rematch',art=false;if(G.lastMode==='arcade'){if(w===G.p[0]){G.arc=(G.arc||0)+1;if(G.arc>=ARC.length){et='Arcade clear! '+w.ch.say+' is the champion!';bt='Play arcade again';art=w.key==='hakan';G.arcDone=true;say('Arcade clear. '+w.ch.say+' is the champion!')}else{et=ARC[G.arc-1].t+' cleared!';bt='Next: '+ARC[G.arc].t}}else{et=w.ch.say+' wins. '+ARC[G.arc||0].t;bt='Try again'}}$('endtxt').textContent=et;$('rematchbtn').textContent=bt;$('endart').hidden=!art;showOv('end')}},TEST?0:1800)}else{G.round++;startRound()}}}
+  const dying=G.p.some(f=>f.ko&&f.st==='crumple'&&f.t<f.crLen()+45);if(G.pt>=110&&!G.nextQ&&!(dying&&G.pt<600)){G.nextQ=1;const w=G.p.find(f=>f.wins>=2);if(w){G.phase='end';G.winner=w;msg(w.ch.name+' WINS','#b6ff2e',70,600);say(w.ch.say+' wins!');setTimeout(()=>{if(G.mode==='fight'&&G.phase==='end'){let et=w.ch.name.charAt(0)+w.ch.name.slice(1).toLowerCase()+' wins!',bt='Rematch',art=false;if(G.lastMode==='arcade'){if(w===G.p[0]){G.arc=(G.arc||0)+1;if(G.arc>=ARC.length){et='Arcade clear! '+w.ch.say+' is the champion!';bt='Play arcade again';art=w.key==='hakan';G.arcDone=true;say('Arcade clear. '+w.ch.say+' is the champion!')}else{et=ARC[G.arc-1].t+' cleared!';bt='Next: '+ARC[G.arc].t}}else{et=w.ch.say+' wins. '+ARC[G.arc||0].t;bt='Try again'}}$('endtxt').textContent=et;$('rematchbtn').textContent=bt;{const ea=$('endart');ea.src=w.key==='hakan'?'key-art.png':'assets/sel_'+w.key+'.png';ea.style.background=w.key==='hakan'?'':'radial-gradient(circle at 50% 40%,'+w.ch.fx+'66,#120812 70%)';ea.hidden=false;ea.style.display='block'}showOv('end')}},TEST?0:1800)}else{G.round++;startRound()}}}
 }
 // Mixamo standing deaths, picked by how the finishing blow landed: hooks/roundhouses fall to the side they came from,
 // body shots and knees fold forward, straight shots and everything else knock the fighter onto their back
@@ -1422,6 +1422,7 @@ function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
  jointLimits(m);
  const lying=['air','down','ko','thrown','locked'].includes(f.st);
  levelFeet(f,m,0);m.hips.position.y=.95;m.tilt.rotation.set(0,0,0);m.tilt.position.y=0;m.body.position.y=0;
+ plantFeet(f,m);
  if(f.st==='thrown'&&f.tAng!==undefined){m.tilt.position.y=.95;m.body.position.y=-.95;m.tilt.rotation.x=f.tAng;floorClamp(f,m)}
  else if((f.st==='air'&&!f.ko)||f.st==='down'||(f.st==='getup'&&f.guMo)){m.hips.position.y=.95*Math.min(1,moH(f.moT));floorClamp(f,m,f.st==='air'?0:1)}
  else if(lying){let ang=-1.0;if(f.st==='down'||f.st==='ko')ang=f.faceDown?1.5:-1.5;else if(f.st==='air')ang=clamp(-.7+f.vy*-8,-1.6,-.3);else if(f.st==='thrown')ang=-.5;
@@ -1454,6 +1455,23 @@ function poseModel(f){const m=f.model,p=f.dp;if(!m)return;
  The stance foot stays fixed on the floor while the body moves over it; the swing foot lifts and travels to its next spot.
  Step length comes from the real ground speed, so feet never skate. Knees always bend forward (hinge with a forward pole). */
 const _g1=new THREE.Vector3(),_g2=new THREE.Vector3(),_g3=new THREE.Vector3(),_g4=new THREE.Vector3(),_g5=new THREE.Vector3(),_gq=new THREE.Quaternion(),_gq2=new THREE.Quaternion(),_gM=new THREE.Matrix4();
+/* ---------- planted feet: when a standing fighter only turns (to track a moving opponent) or is nudged,
+ the feet stay where they are on the floor and re-step one at a time once they drift too far ---------- */
+const PLANT_ST=new Set(['idle','crouch','block','bstun']);
+function plantFeet(f,m){const ok=PLANT_ST.has(f.st)&&!(f.ch.capo&&f.st==='idle')&&!(f.loW>.05)&&!((f.strideA||0)>.05)&&f.y<=.001;
+ m.root.updateMatrixWorld(true);const legs=[m.lL,m.lB];const cur=legs.map(L=>L.an.getWorldPosition(new THREE.Vector3()));
+ if(!ok){m._pf=null;m._pfw=0;return}if(!m._pf)m._pf=cur.map(v=>({p:v.clone(),s:-1,fr:null}));
+ m._pfw=Math.min(1,(m._pfw||0)+.15);const sc=m.ch.sc,thr=.085*sc,N=9;
+ const stepping=m._pf.some(P=>P.s>=0);
+ // start a step with the foot that drifted most
+ if(!stepping){let bi=-1,bd=thr;m._pf.forEach((P,i)=>{const d=Math.hypot(P.p.x-cur[i].x,P.p.z-cur[i].z);if(d>bd){bd=d;bi=i}});if(bi>=0){const P=m._pf[bi];P.s=0;P.fr=P.p.clone()}}
+ m.hips.updateMatrixWorld(true);_gM.copy(m.hips.matrixWorld).invert();
+ legs.forEach((L,i)=>{const P=m._pf[i],C=cur[i];let T;
+  if(P.s>=0){P.s++;const u=Math.min(1,P.s/N),e=u*u*(3-2*u);T=P.fr.clone().lerp(C,e);T.y=C.y+Math.sin(Math.PI*u)*.05*sc;if(u>=1){P.s=-1;P.p.copy(C)}}
+  else{T=P.p.clone();T.y=C.y}
+  if(P.s<0&&Math.hypot(T.x-C.x,T.z-C.z)>.3*sc){P.p.copy(C);return}
+  legIK(m,L,T.applyMatrix4(_gM),m._pfw)});
+ levelFeet(f,m,0)}
 function legIK(m,L,T,w){// T: ankle target in hips-local space
  const H=m.hips;H.updateMatrixWorld(true);_gM.copy(H.matrixWorld).invert();
  const loc=o=>o.getWorldPosition(new THREE.Vector3()).applyMatrix4(_gM);
