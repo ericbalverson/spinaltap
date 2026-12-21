@@ -294,7 +294,8 @@ const P={
  jab:{t:12,bua:25,bfa:155,fua:92,ffa:90,bth:-18,bsh:-6,fth:24,fsh:4},
  jab2:{t:16,bua:25,bfa:155,fua:96,ffa:93,bth:-22,bsh:-6,fth:28,fsh:4},
  cross:{t:26,bua:96,bfa:92,fua:30,ffa:150,bth:-30,bsh:-10,fth:30,fsh:8,hy:22},
- mk:{t:-2,bua:20,bfa:150,fua:50,ffa:160,bth:-8,bsh:-4,fth:88,fsh:92},
+ mk:{t:-1,bua:20,bfa:150,fua:50,ffa:160,bth:4,bsh:-20,fth:86,fsh:70,lean:.04},
+ mkc:{t:6,bua:30,bfa:150,fua:55,ffa:160,bth:10,bsh:-26,fth:96,fsh:-8,lean:.06},
  hk:{t:-9,bua:-10,bfa:30,fua:60,ffa:160,bth:-6,bsh:-2,fth:128,fsh:130},
  djab:{t:26,bua:30,bfa:150,fua:85,ffa:88,bth:40,bsh:-50,fth:78,fsh:-12},
  sweepD:{t:42,bua:-15,bfa:25,fua:75,ffa:120,bth:100,bsh:-55,fth:82,fsh:84,tw:.25,lean:.12},
@@ -326,7 +327,8 @@ const P={
  sidek:{t:6,bua:30,bfa:150,fua:55,ffa:160,bth:-14,bsh:-6,fth:84,fsh:88,tw:-.3,lean:-.08},
  axek:{t:-3,bua:40,bfa:150,fua:50,ffa:160,bth:-8,bsh:-4,fth:112,fsh:88},
  bk:{t:-6,bua:40,bfa:140,fua:-10,ffa:20,bth:100,bsh:102,fth:-10,fsh:-4,tw:.6,lean:.16},
- lowk:{t:-4,bua:30,bfa:150,fua:45,ffa:160,bth:-14,bsh:-6,fth:40,fsh:30,lean:.18},
+ lowk:{t:2,bua:30,bfa:150,fua:45,ffa:160,bth:10,bsh:-26,fth:46,fsh:10,lean:.16},
+ lowkc:{t:10,bua:32,bfa:150,fua:48,ffa:160,bth:18,bsh:-34,fth:74,fsh:-20,lean:.08},
  dround:{t:24,bua:15,bfa:110,fua:50,ffa:150,bth:74,bsh:70,fth:80,fsh:-16,tw:.45,lean:.25,hy:38,bab:30},
  knee:{t:2,bua:40,bfa:120,fua:60,ffa:140,bth:-14,bsh:-8,fth:125,fsh:-55},
  risek:{t:-12,bua:-10,bfa:30,fua:60,ffa:160,bth:-6,bsh:-2,fth:118,fsh:100},
@@ -376,7 +378,7 @@ const MV={
  'b4':{yf:-21,lim:'fL',moPk:115.28,n:'Spinning Heel',s:17,a:4,r:26,dmg:19,lvl:'h',hb:[20,125,115,170],kd:1,kb:6,bs:14,bp:10,pose:'hk',spin:1,homing:1},
  'd1':{yf:-16,lim:'hL',n:'Low jab',s:10,a:3,r:12,dmg:5,lvl:'l',hb:[20,92,20,60],hs:12,hp:3,bs:10,bp:3,pose:'djab',crouch:1},
  'd2':{yf:9,lim:'hR',n:'Gut punch',s:12,a:3,r:18,dmg:11,lvl:'m',hb:[20,100,50,100],hs:18,hp:5,bs:12,bp:6,pose:'dhook',crouch:1},
- 'd3':{lim:'fL',n:'Shin kick',s:12,a:3,r:18,dmg:8,lvl:'l',hb:[20,108,0,45],hs:14,hp:3,bs:14,bp:3,pose:'lowk',crouch:1},
+ 'd3':{lim:'fL',n:'Shin kick',s:12,a:3,r:18,dmg:8,lvl:'l',hb:[20,108,0,45],hs:14,hp:3,bs:14,bp:3,pose:'lowk',pre:'lowkc',post:'lowkc',crouch:1},
  'd4':{arc:[-50,10],lim:'fR',n:'Low roundhouse',s:14,a:4,r:22,dmg:11,lvl:'l',hb:[20,120,0,40],hs:16,hp:3,bs:16,bp:4,pose:'dround',crouch:1},
  'db4':{arc:[75,-15],lim:'fL',n:'Sweep',s:16,a:4,r:24,dmg:12,lvl:'l',hb:[20,128,0,36],hs:16,hp:3,bs:16,bp:4,pose:'sweepD',crouch:1,kd:1,homing:1},
  'df1':{lim:'hL',n:'Body jab',s:11,a:3,r:14,dmg:9,lvl:'m',hb:[20,98,75,115],hs:16,hp:4,bs:10,bp:5,pose:'body',next:{RP:'df12'}},
@@ -405,7 +407,7 @@ const MV={
  'thr24':{n:'Data Toss',s:10,a:2,r:26,thr:'24',pose:'grab'},
  'jk':{n:'Jump kick',dmg:12,lvl:'m',hb:[15,98,25,95],hs:18,hp:5,bs:12,bp:6,pose:'jk'},
  'over':{n:'NL-7 Overclock',s:8,a:14,r:30,dmg:1,lvl:'m',hb:[10,115,60,165],sup:1,vel:t=>t>8&&t<22?15:0,pose:'cross',ghost:1,homing:1},
- 'gk':{yf:-11,lim:'fL',n:'Get-up kick',s:12,a:4,r:22,dmg:12,lvl:'m',hb:[20,112,40,100],hs:16,hp:6,bs:12,bp:7,pose:'mk'},
+ 'gk':{yf:-11,lim:'fL',n:'Get-up kick',s:12,a:4,r:22,dmg:12,lvl:'m',hb:[20,112,40,100],hs:16,hp:6,bs:12,bp:7,pose:'mk',pre:'mkc',post:'mkc'},
  'sync':{n:'Spine Sync',s:22,a:0,r:6,pose:'sync'},
  'rew':{n:'Ctrl+Z',s:14,a:0,r:4,pose:'guard'},
  'hb':{yf:10,lim:'hL',n:'Heat Burst',s:16,a:4,r:22,dmg:10,lvl:'m',hb:[0,105,40,170],hs:30,hp:14,bs:16,bp:18,pose:'palm',armor:1,pre:'sync'},
@@ -705,7 +707,7 @@ class F{
   this.moWeights();
   const st=this.st;let tgt=P.idle;
   if(st==='attack'){const m=this.mv,ap=P[m.pose]||P.idle,t=this.t,base=m.crouch?P.crouch:P.idle;
-   const sm=x=>x*x*(3-2*x);if(t<=m.s&&m.pre){const k=t/m.s,pp=P[m.pre];this.dp=mix(this.dp,k<.6?mix(base,pp,sm(k/.6)):mix(pp,ap,sm((k-.6)/.4)),.6)}else if(t<=m.s)this.dp=mix(this.dp,mix(base,ap,sm(m.s?t/m.s:1)),.6);else if(t<=m.s+m.a)this.dp=mix(this.dp,ap,.7);else this.dp=mix(this.dp,mix(ap,base,sm(clamp((t-m.s-m.a)/Math.max(1,m.r*.8),0,1))),.5);return}
+   const sm=x=>x*x*(3-2*x);if(t<=m.s&&m.pre){const k=t/m.s,pp=P[m.pre];this.dp=mix(this.dp,k<.6?mix(base,pp,sm(k/.6)):mix(pp,ap,sm((k-.6)/.4)),.6)}else if(t<=m.s)this.dp=mix(this.dp,mix(base,ap,sm(m.s?t/m.s:1)),.6);else if(t<=m.s+m.a)this.dp=mix(this.dp,ap,.7);else{const k=clamp((t-m.s-m.a)/Math.max(1,m.r*.8),0,1);if(m.post){const pp=P[m.post];this.dp=mix(this.dp,k<.35?mix(ap,pp,sm(k/.35)):mix(pp,base,sm((k-.35)/.65)),.5)}else this.dp=mix(this.dp,mix(ap,base,sm(k)),.5)}return}
   this.fwOn=false;
   if(st==='crouch'||st==='roll')tgt=P.crouch;else if(st==='block')tgt=this.guard==='low'?P.cblock:P.block;else if(st==='splat')tgt=P.splat;else if(st==='hit')tgt=P[this.hitPose]||P.hit;else if(st==='jump')tgt=this.jk?P.jk:P.jump;else if(st==='thrown')tgt=P.hit;else if(st==='down'||st==='ko')tgt=P.lie;else if(st==='getup')tgt=this.t>10?P.crouch:P.idle;else if(['air','locked'].includes(st))tgt=P.air;else if(st==='throwing')tgt=P[this.thrPose||'grab'];else if(st==='super')tgt=P[this.superPose||'cross'];else if(st==='win')tgt=P.win;else if(st==='dash')tgt=P.cross;else if(st==='gl')tgt=P.glitch;else if(st==='cd')tgt=P.cd;else if(st==='run')tgt=P.run;
   if(st==='run'){tgt={...P.run};const s=Math.sin(this.walkT);tgt.fth+=s*40;tgt.bth-=s*40;tgt.fsh+=s*30-20;tgt.bsh-=s*30+20;tgt.fua+=s*40;tgt.bua-=s*40}
@@ -1547,7 +1549,7 @@ function chainLayer(f,m){m.body.position.z=0;m.hips.position.y=.95;const mv=f.mv
  const drop=K.dr*Math.max(0,g)/m.ch.sc;
  for(const [L,lp] of pins){lp.y+=drop;const w=m.root.localToWorld(lp.clone()),w0=w.clone();m.hips.updateMatrixWorld(true);legIK(m,L,m.hips.worldToLocal(w),1)}}
 function strikeIK(f,m){const mv=f.mv;if(f.st!=='attack'||!mv||!mv.lim||!mv.hb)return;
- const T=f.t,s=mv.s,a=mv.a,k=Math.max(3,Math.min(7,s>>1));
+ const T=f.t,s=mv.s,a=mv.a,isLeg=mv.lim[0]==='f',k=isLeg?Math.max(2,Math.min(4,s>>2)):Math.max(3,Math.min(7,s>>1));
  const sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
  const w=T<s?sm((T-(s-k))/k):T<s+a?1:1-sm((T-s-a)/Math.max(4,mv.r*.4));if(w<.01)return;
  const leg=mv.lim[0]==='f',L=mv.lim==='hL'?m.lead:mv.lim==='hR'?m.back:mv.lim==='fL'?m.lL:m.lB;
@@ -1558,7 +1560,9 @@ function strikeIK(f,m){const mv=f.mv;if(f.st!=='attack'||!mv||!mv.lim||!mv.hb)re
  const dx=clamp(x1-.12-cx,0,.3),ty=y0<y1?clamp(cy,y0,y1):(y0+y1)/2,dy=clamp(Math.max(ty,.04)-cy,-.4,.4);
  if(dx<.005&&Math.abs(dy)<.005)return;
  const tgt=e.clone();tgt.x+=fx*dx*w;tgt.z+=fz*dx*w;tgt.y+=dy*w;
- if(leg){const off=L.an.getWorldPosition(new THREE.Vector3()).sub(e);tgt.add(off)}
+ if(leg){const off=L.an.getWorldPosition(new THREE.Vector3()).sub(e);tgt.add(off);
+  // never lock the knee: keep ~20 degrees of bend at full extension so kicks don't look rigid
+  const h=J1.getWorldPosition(new THREE.Vector3()),kn=J2.getWorldPosition(new THREE.Vector3()),an=J3.getWorldPosition(new THREE.Vector3()),R=(h.distanceTo(kn)+kn.distanceTo(an))*.972,d=tgt.distanceTo(h);if(d>R)tgt.sub(h).multiplyScalar(R/d).add(h)}
  twoBone(J1,J2,J3,tgt)}
 function gait(f,m){const loco=['walk','swalk','ss','dash','bdash','run'].includes(f.st);
  const px=f.x,pz=f.z,vx=m._gx===undefined?0:px-m._gx,vz=m._gx===undefined?0:pz-m._gz;m._gx=px;m._gz=pz;
